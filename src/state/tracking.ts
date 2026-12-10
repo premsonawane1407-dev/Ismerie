@@ -1,0 +1,42 @@
+import { create } from 'zustand'
+
+/** 'off': the camera is not in use. 'loading': getting the model and the camera ready. 'ready': watching, no hand in view. 'tracking': a hand is in view. */
+export type TrackStatus = 'off' | 'loading' | 'ready' | 'tracking' | 'error'
+
+/** What the screen shows of hand tracking. The tracker itself lives in `tracking/`. */
+interface TrackingState {
+  status: TrackStatus
+  message: string
+  /** How many hands are in view. */
+  hands: number
+  /** Which hands are pinched and so holding the bar or the head paddle. */
+  holdingBar: boolean
+  holdingHead: boolean
+  /** The calibration: what it is doing, how far through, and what it is asking the user to do. */
+  calibrating: boolean
+  calibrated: boolean
+  calStep: 'idle' | 'hold' | 'sweep' | 'done' | 'failed'
+  calProgress: number
+  calMessage: string
+  /** Gentler, normal or quicker movement of the bar for the same movement of the hand. */
+  sensitivity: number
+  preview: boolean
+  /** Looks at the camera per second. */
+  fps: number
+}
+
+export const useTracking = create<TrackingState>(() => ({
+  status: 'off',
+  message: '',
+  hands: 0,
+  holdingBar: false,
+  holdingHead: false,
+  calibrating: false,
+  calibrated: false,
+  calStep: 'idle',
+  calProgress: 0,
+  calMessage: '',
+  sensitivity: 1,
+  preview: true,
+  fps: 0,
+}))

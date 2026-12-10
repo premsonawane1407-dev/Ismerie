@@ -24,6 +24,8 @@ interface PuppetState {
   moves: boolean
   /** The card for the performance. */
   show: boolean
+  /** The card for working the strings with your hands in front of the camera. */
+  hands: boolean
   /** Draw the control bar and strings. */
   showRig: boolean
   /** How many hands (mouse, fingers) are holding the bar or a string right now. */
@@ -56,10 +58,10 @@ interface PuppetState {
   setExpr: (e: ExpressionName) => void
   setHand: (side: 'L' | 'R', p: HandPose) => void
   preset: (name: string) => void
-  toggle: (k: 'autoTurn' | 'idle' | 'panelOpen' | 'showRig' | 'help' | 'closeIn' | 'moves' | 'show') => void
+  toggle: (k: 'autoTurn' | 'idle' | 'panelOpen' | 'showRig' | 'help' | 'closeIn' | 'moves' | 'show' | 'hands') => void
 }
 
-const CARDS: readonly string[] = ['help', 'moves', 'show']
+const CARDS: readonly string[] = ['help', 'moves', 'show', 'hands']
 
 export const usePuppet = create<PuppetState>((set) => ({
   mode: 'strings',
@@ -70,6 +72,7 @@ export const usePuppet = create<PuppetState>((set) => ({
   cadence: 'handmade',
   moves: false,
   show: false,
+  hands: false,
   showRig: true,
   grabbing: 0,
   help: false,

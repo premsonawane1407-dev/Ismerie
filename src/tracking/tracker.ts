@@ -1,0 +1,281 @@
+import type { HandLandmarker, NormalizedLandmark } from '@mediapipe/tasks-vision'
+import { useTracking } from '../state/tracking'
+import { usePuppet } from '../state/puppet'
+import { Calibrator, DEFAULT_CALIB, type Calib } from './calibration'
+import { HandDriver, type Sink } from './driver'
+import { handFeatures, type HandFeatures } from './features'
+
+/** Where the hand model and the WebAssembly runtime are served from: this page's own server. */
+const MODEL_URL = '/mediapipe/hand_landmarker.task'
+const WASM = { wasmLoaderPath: '/mediapipe/wasm/vision_wasm_internal.js', wasmBinaryPath: '/mediapipe/wasm/vision_wasm_internal.wasm' }
+const CAL_KEY = 'puppetshow.handcal'
+
+const sink: Sink = {
+  get: (k) => usePuppet.getState().control[k],
+  set: (k, v) => usePuppet.getState().setControl(k, v),
+  grab: (d) => usePuppet.getState().grab(d),
+}
+
+/** The lines that join the 21 points of a hand, for drawing it. */
+const BONES = [
+  [0, 1], [1, 2], [2, 3], [3, 4],
+  [0, 5], [5, 6], [6, 7], [7, 8],
+  [5, 9], [9, 10], [10, 11], [11, 12],
+  [9, 13], [13, 14], [14, 15], [15, 16],
+  [13, 17], [17, 18], [18, 19], [19, 20], [0, 17],
+] as const
+
+function loadCalibration(): Calib {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CAL_KEY) ?? 'null') as Partial<Calib> | null
+    if (raw && typeof raw.spanX === 'number' && typeof raw.spanY === 'number' && raw.spanX > 0.05 && raw.spanY > 0.05) return { spanX: raw.spanX, spanY: raw.spanY }
+  } catch {
+    /* no saved calibration, or storage is off */
+  }
+  return DEFAULT_CALIB
+}
+
+/**
+ * Watches the camera for hands and lets them work the puppet. Everything happens on this computer: the picture goes from the camera to
+ * the model in this page and nowhere else, and only the numbers it makes (where the hand is, whether it is pinched) are kept.
+ * It is optional: if the camera is off, blocked or missing, or the model is not there, nothing else in the theatre is affected.
+ */
+class Tracker {
+  readonly driver = new HandDriver(sink)
+  readonly calibrator = new Calibrator()
+  private landmarker: HandLandmarker | null = null
+  private stream: MediaStream | null = null
+  private video: HTMLVideoElement | null = null
+  private running = false
+  private preview: HTMLCanvasElement | null = null
+  private points: NormalizedLandmark[][] = []
+  private lastVideoTime = -1
+  private frames = 0
+  private fpsSince = 0
+  private starting = false
+
+  constructor() {
+    this.driver.calib = loadCalibration()
+    useTracking.setState({ calibrated: this.driver.calib !== DEFAULT_CALIB })
+  }
+
+  get on() {
+    return this.running
+  }
+
+  /** Gets the model and the camera ready and starts watching. */
+  async start() {
+    if (this.running || this.starting) return
+    this.starting = true
+    const fail = (message: string) => {
+      this.shutdown()
+      useTracking.setState({ status: 'error', message })
+    }
+    try {
+      useTracking.setState({ status: 'loading', message: 'Getting the hand model ready…', hands: 0 })
+      if (!navigator.mediaDevices?.getUserMedia) return fail('This browser cannot use a camera on this page. A current desktop browser can, on a secure page or on localhost.')
+
+      // the model first, so a missing file does not make the browser ask for the camera for nothing
+      const model = await fetch(MODEL_URL).catch(() => null)
+      const bytes = model && model.ok ? new Uint8Array(await model.arrayBuffer()) : null
+      if (!bytes || bytes.length < 100_000 || bytes[0] === 0x3c /* "<": a web page, not a model */) {
+        return fail('The hand model file is not installed on this copy of the theatre (public/mediapipe/hand_landmarker.task). Nothing else is affected.')
+      }
+
+      const { HandLandmarker } = await import('@mediapipe/tasks-vision')
+      const options = (delegate: 'GPU' | 'CPU') => ({
+        baseOptions: { modelAssetBuffer: bytes, delegate },
+        runningMode: 'VIDEO' as const,
+        numHands: 2,
+        minHandDetectionConfidence: 0.5,
+        minHandPresenceConfidence: 0.5,
+        minTrackingConfidence: 0.5,
+      })
+      try {
+        this.landmarker = await HandLandmarker.createFromOptions(WASM, options('GPU'))
+      } catch {
+        this.landmarker = await HandLandmarker.createFromOptions(WASM, options('CPU'))
+      }
+
+      useTracking.setState({ message: 'Waiting for the camera. Allow it when the browser asks.' })
+      try {
+        this.stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 }, facingMode: 'user' }, audio: false })
+      } catch (e) {
+        const name = (e as DOMException).name
+        return fail(name === 'NotAllowedError' ? 'The camera is blocked. Allow it for this page (the camera icon in the address bar) and try again.' : name === 'NotFoundError' ? 'No camera was found.' : 'The camera could not be opened: ' + ((e as Error).message || name))
+      }
+      const video = document.createElement('video')
+      video.muted = true
+      video.playsInline = true
+      video.srcObject = this.stream
+      await video.play()
+      this.video = video
+      this.running = true
+      this.lastVideoTime = -1
+      this.fpsSince = performance.now()
+      this.frames = 0
+      useTracking.setState({ status: 'ready', message: 'Watching. Hold a hand up where the camera can see it.' })
+      this.loop()
+    } catch (e) {
+      fail('The hand tracker could not start: ' + ((e as Error).message || String(e)))
+    } finally {
+      this.starting = false
+    }
+  }
+
+  /** Lets go of the strings, turns the camera off and puts everything away. */
+  stop() {
+    this.shutdown()
+    useTracking.setState({ status: 'off', message: '', hands: 0, holdingBar: false, holdingHead: false, fps: 0, calibrating: false, calStep: 'idle', calProgress: 0, calMessage: '' })
+  }
+
+  private shutdown() {
+    this.running = false
+    this.driver.releaseAll()
+    this.calibrator.cancel()
+    this.stream?.getTracks().forEach((t) => t.stop())
+    this.stream = null
+    this.video = null
+    this.landmarker?.close()
+    this.landmarker = null
+    this.points = []
+    this.drawPreview()
+  }
+
+  startCalibration() {
+    if (!this.running) return
+    this.calibrator.start(performance.now() / 1000)
+    this.syncCalibration()
+  }
+
+  cancelCalibration() {
+    this.calibrator.cancel()
+    this.syncCalibration()
+  }
+
+  setSensitivity(v: number) {
+    this.driver.sensitivity = v
+    useTracking.setState({ sensitivity: v })
+  }
+
+  /** Gives the tracker a canvas to draw the mirror picture and the hands on, or null to stop drawing. */
+  setPreview(canvas: HTMLCanvasElement | null) {
+    this.preview = canvas
+    this.drawPreview()
+  }
+
+  /** What follows every look at the camera, whether a real one or a made-up one in a test. */
+  inject(hands: readonly HandFeatures[], now = performance.now() / 1000) {
+    this.driver.update(hands, now)
+    if (this.calibrator.running) {
+      // the right-hand-most hand does the calibrating
+      const h = hands.length ? hands.reduce((a, b) => (b.x > a.x ? b : a)) : null
+      this.calibrator.feed(h, now)
+      if (this.calibrator.phase === 'done' && this.calibrator.result) {
+        this.driver.calib = this.calibrator.result
+        try {
+          localStorage.setItem(CAL_KEY, JSON.stringify(this.calibrator.result))
+        } catch {
+          /* storage is off: it lasts until the page closes */
+        }
+        useTracking.setState({ calibrated: true })
+      }
+      this.syncCalibration()
+    }
+    const holding = this.driver.holding
+    const st = useTracking.getState()
+    const status = hands.length ? 'tracking' : 'ready'
+    if (st.hands !== hands.length || st.holdingBar !== holding.bar || st.holdingHead !== holding.head || (st.status !== 'loading' && st.status !== 'error' && st.status !== status)) {
+      useTracking.setState({
+        hands: hands.length,
+        holdingBar: holding.bar,
+        holdingHead: holding.head,
+        ...(st.status === 'ready' || st.status === 'tracking' ? { status, message: hands.length ? 'Pinch your thumb and finger to take hold of the bar.' : 'Watching. Hold a hand up where the camera can see it.' } : {}),
+      })
+    }
+  }
+
+  private syncCalibration() {
+    const c = this.calibrator
+    const s = useTracking.getState()
+    const progress = Math.round(c.progress * 20) / 20
+    if (s.calibrating !== c.running || s.calStep !== c.phase || s.calMessage !== c.message || s.calProgress !== progress) {
+      useTracking.setState({ calibrating: c.running, calStep: c.phase, calMessage: c.message, calProgress: progress })
+    }
+  }
+
+  private loop = () => {
+    if (!this.running || !this.video || !this.landmarker) return
+    const v = this.video
+    if (v.readyState >= 2 && v.currentTime !== this.lastVideoTime && v.videoWidth > 0) {
+      this.lastVideoTime = v.currentTime
+      const now = performance.now()
+      try {
+        const res = this.landmarker.detectForVideo(v, now)
+        this.points = res.landmarks
+        const aspect = v.videoWidth / v.videoHeight
+        this.inject(res.landmarks.map((l) => handFeatures(l, aspect)), now / 1000)
+      } catch (e) {
+        this.stop()
+        useTracking.setState({ status: 'error', message: 'The hand tracker stopped: ' + ((e as Error).message || String(e)) })
+        return
+      }
+      this.frames++
+      if (now - this.fpsSince > 1000) {
+        useTracking.setState({ fps: Math.round((this.frames * 1000) / (now - this.fpsSince)) })
+        this.frames = 0
+        this.fpsSince = now
+      }
+      this.drawPreview()
+    }
+    if ('requestVideoFrameCallback' in v) v.requestVideoFrameCallback(this.loop)
+    else requestAnimationFrame(this.loop)
+  }
+
+  /** Draws the camera's picture as a mirror shows it, with the hands on top; a ring marks a pinch. */
+  private drawPreview() {
+    const c = this.preview
+    const ctx = c?.getContext('2d')
+    if (!c || !ctx) return
+    const { width: w, height: h } = c
+    ctx.clearRect(0, 0, w, h)
+    if (!this.running || !this.video || this.video.videoWidth === 0) return
+    ctx.save()
+    ctx.scale(-1, 1)
+    ctx.drawImage(this.video, -w, 0, w, h)
+    ctx.restore()
+    ctx.fillStyle = 'rgba(40, 24, 18, 0.25)'
+    ctx.fillRect(0, 0, w, h)
+    const seen = this.driver.seen
+    this.points.forEach((pts, i) => {
+      const role = seen[i]?.role ?? 'bar'
+      const engaged = seen[i]?.engaged ?? false
+      const col = role === 'bar' ? '#f4ecd9' : '#e9c46a'
+      ctx.strokeStyle = col
+      ctx.lineWidth = engaged ? 3 : 1.5
+      ctx.beginPath()
+      for (const [a, b] of BONES) {
+        ctx.moveTo((1 - pts[a].x) * w, pts[a].y * h)
+        ctx.lineTo((1 - pts[b].x) * w, pts[b].y * h)
+      }
+      ctx.stroke()
+      ctx.fillStyle = engaged ? '#c0392b' : col
+      for (const p of pts) {
+        ctx.beginPath()
+        ctx.arc((1 - p.x) * w, p.y * h, engaged ? 3 : 2, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      if (engaged) {
+        ctx.strokeStyle = '#c0392b'
+        ctx.lineWidth = 2
+        ctx.beginPath()
+        ctx.arc((1 - (pts[4].x + pts[8].x) / 2) * w, ((pts[4].y + pts[8].y) / 2) * h, 11, 0, Math.PI * 2)
+        ctx.stroke()
+      }
+    })
+  }
+}
+
+export const tracker = new Tracker()
+
+if (import.meta.env.DEV && typeof window !== 'undefined') (window as unknown as { __hands: unknown }).__hands = { tracker, driver: tracker.driver, calibrator: tracker.calibrator, store: useTracking }

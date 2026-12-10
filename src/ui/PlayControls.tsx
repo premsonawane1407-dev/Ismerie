@@ -3,6 +3,8 @@ import { usePuppet, type Cadence } from '../state/puppet'
 import { pauseShow, playShow, resumeShow } from '../performance/instance'
 import { useDirector } from '../state/director'
 import { useProps } from '../state/props'
+import { HandsCard } from './HandsCard'
+import { useTracking } from '../state/tracking'
 import { ShowCard } from './ShowControls'
 import './playControls.css'
 
@@ -21,6 +23,8 @@ export function PlayControls() {
   const closeIn = usePuppet((s) => s.closeIn)
   const moves = usePuppet((s) => s.moves)
   const showCard = usePuppet((s) => s.show)
+  const handsCard = usePuppet((s) => s.hands)
+  const camera = useTracking((s) => s.status)
   const showState = useDirector((s) => s.state)
   const playing = usePuppet((s) => s.playing)
   const cadence = usePuppet((s) => s.cadence)
@@ -79,6 +83,7 @@ export function PlayControls() {
         </section>
       )}
       {showCard && <ShowCard />}
+      {handsCard && <HandsCard />}
       {moves && (
         <section className="pc-moves" aria-label="Moves">
           <h3>Let her perform</h3>
@@ -113,7 +118,7 @@ export function PlayControls() {
         </section>
       )}
       <div className="pc-row">
-        {!help && !moves && !showCard && (
+        {!help && !moves && !showCard && !handsCard && (
           <span className="pc-hint">
             {showState === 'playing' ? 'The show is on (P pauses it)' : showState === 'paused' ? 'The show is waiting (P goes on)' : reach ? 'A book is in reach (G)' : holding > 0 ? 'Press G to put it down' : 'Drag the bar, the knobs and the rings'}
           </span>
@@ -133,6 +138,9 @@ export function PlayControls() {
         </button>
         <button onClick={() => toggle('show')} aria-expanded={showCard} aria-label="Show controls">
           ⋯
+        </button>
+        <button onClick={() => toggle('hands')} aria-expanded={handsCard}>
+          {camera === 'ready' || camera === 'tracking' ? 'Hands ●' : 'Hands'}
         </button>
         <button onClick={() => toggle('moves')} aria-expanded={moves}>
           Moves

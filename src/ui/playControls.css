@@ -248,3 +248,22 @@
     animation: none;
   }
 }
+
+.pc-preview {
+  display: block;
+  width: 15rem;
+  max-width: 100%;
+  margin: 0.2rem 0 0.35rem;
+  aspect-ratio: 4 / 3;
+  background: #2a1a12;
+  box-shadow: inset 0 0 0 2px #b59d72;
+}
+
+.pc-hands .pc-error {
+  color: #8a1f2d;
+  font-weight: 600;
+}
+
+.pc-two-wide {
+  grid-template-columns: 1fr;
+}

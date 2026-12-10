@@ -23,3 +23,6 @@ character appearance.txt
 # write-ups that analyse the private reference material
 docs/REFERENCE_RESEARCH.md
 docs/PROJECT_AUDIT.md
+
+# MediaPipe runtime, copied from node_modules by tools/copy-mediapipe.mjs
+public/mediapipe/wasm/

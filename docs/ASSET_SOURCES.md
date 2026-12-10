@@ -121,7 +121,8 @@ Procedural code can produce shapes, fold geometry, shadows and grain. It **canno
 
 | ID | Source | Licence | Local path | Date | Notes |
 |---|---|---|---|---|---|
-| *(none yet)* | | | | | |
+| `@mediapipe/tasks-vision` 1.3.0 (WebAssembly runtime, `vision_wasm_internal.js/.wasm`) | npm | Apache-2.0 | copied from `node_modules` into `public/mediapipe/wasm/` by `tools/copy-mediapipe.mjs` (git-ignored) | 2026-12-10 | Hand tracking (M8). Self-hosted, pinned. About 15 MB; loaded only when the camera is turned on. |
+| `hand_landmarker.task` (MediaPipe hand model, float16) | **Not downloaded yet: waiting for approval** | Apache-2.0 (Google, published with MediaPipe) | would go in `public/mediapipe/hand_landmarker.task` | | About 7.5 MB. Source: `storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task`. The camera feature reports that it is missing until it is added. |
 
 ## 8. Manifest record template (`public/assets/manifest.json`)
 
