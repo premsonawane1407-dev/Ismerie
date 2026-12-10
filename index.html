@@ -4,12 +4,20 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>The Librarian's Theatre</title>
+    <meta name="description" content="A paper-cut marionette theatre. Work the strings of a little paper librarian with the mouse, the keys, a finger or your own hands." />
+    <meta name="theme-color" content="#0b0709" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f090d'/%3E%3Cpath d='M5 6h22M16 6v5' stroke='%23f0d08c' stroke-width='2' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='16' cy='14' r='3.4' fill='%23f0d08c'/%3E%3Cpath d='M16 17.5v6M12 20h8M13.5 28l2.5-4.5 2.5 4.5' stroke='%23f0d08c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
     <style>
       html, body, #root { margin: 0; height: 100%; background: #0b0709; overflow: hidden; }
+      /* shown while the page loads, taken away once the stage has drawn its first frame */
+      #boot { position: fixed; inset: 0; display: grid; place-items: center; background: #0b0709; color: #efe3c6; font: italic 1rem Georgia, 'Times New Roman', serif; z-index: 20; transition: opacity 0.4s ease; }
+      #boot.gone { opacity: 0; pointer-events: none; }
     </style>
   </head>
   <body>
     <div id="root"></div>
+    <div id="boot" role="status">Setting up the stage…</div>
+    <noscript>The Librarian's Theatre needs JavaScript to be switched on.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

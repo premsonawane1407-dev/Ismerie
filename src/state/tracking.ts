@@ -3,6 +3,12 @@ import { create } from 'zustand'
 /** 'off': the camera is not in use. 'loading': getting the model and the camera ready. 'ready': watching, no hand in view. 'tracking': a hand is in view. */
 export type TrackStatus = 'off' | 'loading' | 'ready' | 'tracking' | 'error'
 
+/** One camera the computer has. */
+export interface CameraInfo {
+  id: string
+  label: string
+}
+
 /** What the screen shows of hand tracking. The tracker itself lives in `tracking/`. */
 interface TrackingState {
   status: TrackStatus
@@ -21,6 +27,9 @@ interface TrackingState {
   /** Gentler, normal or quicker movement of the bar for the same movement of the hand. */
   sensitivity: number
   preview: boolean
+  /** The cameras this computer has (names show once a camera has been allowed), and the one chosen. Null chooses the browser's own pick. */
+  cameras: CameraInfo[]
+  cameraId: string | null
   /** Looks at the camera per second. */
   fps: number
 }
@@ -38,5 +47,7 @@ export const useTracking = create<TrackingState>(() => ({
   calMessage: '',
   sensitivity: 1,
   preview: true,
+  cameras: [],
+  cameraId: null,
   fps: 0,
 }))

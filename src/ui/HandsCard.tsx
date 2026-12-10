@@ -23,6 +23,8 @@ export function HandsCard() {
   const calMessage = useTracking((s) => s.calMessage)
   const sensitivity = useTracking((s) => s.sensitivity)
   const preview = useTracking((s) => s.preview)
+  const cameras = useTracking((s) => s.cameras)
+  const cameraId = useTracking((s) => s.cameraId)
   const watching = status === 'ready' || status === 'tracking'
   const busy = status === 'loading'
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -50,6 +52,23 @@ export function HandsCard() {
           Picture
         </button>
       </div>
+      {cameras.length > 1 && (
+        <label className="ui-field">
+          <span>Camera</span>
+          <select value={cameraId ?? ''} onChange={(e) => void tracker.selectCamera(e.target.value)} aria-label="Which camera to use">
+            {!cameras.some((c) => c.id === cameraId) && (
+              <option value="" disabled>
+                Choose a camera
+              </option>
+            )}
+            {cameras.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <p className={status === 'error' ? 'pc-note pc-error' : 'pc-note'} role="status" aria-live="polite">
         {message || 'The camera is off.'}
       </p>

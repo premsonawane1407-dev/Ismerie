@@ -1,5 +1,5 @@
 import type { HandLandmarker, NormalizedLandmark } from '@mediapipe/tasks-vision'
-import { useTracking } from '../state/tracking'
+import { useTracking, type CameraInfo } from '../state/tracking'
 import { usePuppet } from '../state/puppet'
 import { Calibrator, DEFAULT_CALIB, type Calib } from './calibration'
 import { HandDriver, type Sink } from './driver'
@@ -9,6 +9,7 @@ import { handFeatures, type HandFeatures } from './features'
 const MODEL_URL = '/mediapipe/hand_landmarker.task'
 const WASM = { wasmLoaderPath: '/mediapipe/wasm/vision_wasm_internal.js', wasmBinaryPath: '/mediapipe/wasm/vision_wasm_internal.wasm' }
 const CAL_KEY = 'puppetshow.handcal'
+const CAM_KEY = 'puppetshow.camera'
 
 const sink: Sink = {
   get: (k) => usePuppet.getState().control[k],
@@ -24,6 +25,14 @@ const BONES = [
   [9, 13], [13, 14], [14, 15], [15, 16],
   [13, 17], [17, 18], [18, 19], [19, 20], [0, 17],
 ] as const
+
+function loadCameraId(): string | null {
+  try {
+    return localStorage.getItem(CAM_KEY)
+  } catch {
+    return null
+  }
+}
 
 function loadCalibration(): Calib {
   try {
@@ -56,7 +65,125 @@ class Tracker {
 
   constructor() {
     this.driver.calib = loadCalibration()
-    useTracking.setState({ calibrated: this.driver.calib !== DEFAULT_CALIB })
+    useTracking.setState({ calibrated: this.driver.calib !== DEFAULT_CALIB, cameraId: loadCameraId() })
+    if (typeof navigator !== 'undefined' && navigator.mediaDevices) {
+      void this.refreshCameras()
+      // a camera plugged in or out while the theatre is open
+      navigator.mediaDevices.addEventListener?.('devicechange', () => void this.refreshCameras())
+    }
+  }
+
+  /** Looks at which cameras there are. A browser gives their names only after a camera has been allowed; until then they are Camera 1, 2 and so on. */
+  async refreshCameras(again = false) {
+    try {
+      const all = await navigator.mediaDevices.enumerateDevices()
+      const cameras: CameraInfo[] = all.filter((d) => d.kind === 'videoinput' && d.deviceId).map((d, i) => ({ id: d.deviceId, label: d.label || `Camera ${i + 1}` }))
+      // some browsers list no cameras while one is opening or open: keep the list we had, and look again a little later
+      if (cameras.length === 0 && useTracking.getState().cameras.length > 0) {
+        if (!again) setTimeout(() => void this.refreshCameras(true), 1500)
+        return
+      }
+      useTracking.setState({ cameras })
+      // a saved choice that is no longer plugged in goes back to the browser's own pick
+      const { cameraId } = useTracking.getState()
+      if (cameraId && cameras.length > 0 && !cameras.some((c) => c.id === cameraId)) this.rememberCamera(null)
+    } catch {
+      /* the list stays as it was */
+    }
+  }
+
+  private rememberCamera(id: string | null) {
+    useTracking.setState({ cameraId: id })
+    try {
+      if (id) localStorage.setItem(CAM_KEY, id)
+      else localStorage.removeItem(CAM_KEY)
+    } catch {
+      /* storage is off: the choice lasts until the page closes */
+    }
+  }
+
+  /** Opens the chosen camera, or the browser's own pick. If the chosen one is gone, falls back to the pick (unless told not to). */
+  private async openStream(fallback = true): Promise<MediaStream> {
+    const base = { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } }
+    const id = useTracking.getState().cameraId
+    if (id) {
+      try {
+        return await navigator.mediaDevices.getUserMedia({ video: { ...base, deviceId: { exact: id } }, audio: false })
+      } catch (e) {
+        const name = (e as DOMException).name
+        if (!fallback || name === 'NotAllowedError' || name === 'SecurityError') throw e
+        this.rememberCamera(null)
+      }
+    }
+    return navigator.mediaDevices.getUserMedia({ video: { ...base, facingMode: 'user' }, audio: false })
+  }
+
+  /** Which camera the stream is really using, once it is open (the browser's pick has no id until then). */
+  private noteStream(stream: MediaStream) {
+    const track = stream.getVideoTracks()[0]
+    const used = track?.getSettings().deviceId
+    if (used) useTracking.setState({ cameraId: used })
+    // a camera unplugged or taken by another program stops the picture: say so rather than leave it frozen
+    track?.addEventListener('ended', () => {
+      if (this.stream !== stream || !this.running) return
+      this.stop()
+      useTracking.setState({ status: 'error', message: 'The camera was unplugged or stopped. Turn it on again, or choose another.' })
+    })
+    void this.refreshCameras()
+  }
+
+  /** Opens a camera, trying again a couple of times if it is not there yet: a camera that was just let go takes a moment to come free. */
+  private async openWithRetry(fallback: boolean): Promise<MediaStream> {
+    let last: unknown
+    for (const wait of [0, 350, 900]) {
+      if (wait) await new Promise((r) => setTimeout(r, wait))
+      try {
+        return await this.openStream(fallback)
+      } catch (e) {
+        last = e
+        const name = (e as DOMException).name
+        // a refusal will not change by waiting
+        if (name === 'NotAllowedError' || name === 'SecurityError') break
+      }
+    }
+    throw last
+  }
+
+  /**
+   * Changes to another camera, at once if the tracker is watching. The hand model stays loaded, so there is no wait.
+   * The camera that was open is let go first: two cameras on one USB connection can be more than it can carry, and some cannot be open
+   * together at all. If the new one will not open, the old one is opened again.
+   */
+  async selectCamera(id: string) {
+    const previous = useTracking.getState().cameraId
+    if (id === previous) return
+    this.rememberCamera(id)
+    if (!this.running || !this.video) return
+    // whatever a hand was holding is let go: the new picture starts fresh
+    this.driver.releaseAll()
+    this.stream?.getTracks().forEach((t) => t.stop())
+    this.stream = null
+    const attach = async (stream: MediaStream) => {
+      this.stream = stream
+      this.video!.srcObject = stream
+      await this.video!.play()
+      this.lastVideoTime = -1
+      this.noteStream(stream)
+    }
+    try {
+      await attach(await this.openWithRetry(false))
+      useTracking.setState({ message: 'Watching. Hold a hand up where the camera can see it.' })
+    } catch (e) {
+      const why = (e as Error).message || (e as DOMException).name
+      this.rememberCamera(previous)
+      try {
+        await attach(await this.openWithRetry(true))
+        useTracking.setState({ message: 'That camera could not be opened (' + why + '), so the last one carries on.' })
+      } catch {
+        this.stop()
+        useTracking.setState({ status: 'error', message: 'That camera could not be opened (' + why + '), and neither could the last one. Turn the camera on again to try.' })
+      }
+    }
   }
 
   get on() {
@@ -87,7 +214,7 @@ class Tracker {
 
       useTracking.setState({ message: 'Waiting for the camera. Allow it when the browser asks.' })
       try {
-        this.stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 }, facingMode: 'user' }, audio: false })
+        this.stream = await this.openStream()
       } catch (e) {
         const name = (e as DOMException).name
         return fail(name === 'NotAllowedError' ? 'The camera is blocked. Allow it for this page (the camera icon in the address bar) and try again.' : name === 'NotFoundError' ? 'No camera was found.' : 'The camera could not be opened: ' + ((e as Error).message || name))
@@ -99,6 +226,7 @@ class Tracker {
       await video.play()
       this.video = video
       this.running = true
+      this.noteStream(this.stream)
       this.lastVideoTime = -1
       this.fpsSince = performance.now()
       this.frames = 0

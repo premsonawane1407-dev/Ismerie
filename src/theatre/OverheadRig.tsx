@@ -3,7 +3,7 @@ import { paintWood, PALETTE } from '../art/painters'
 import { cached } from '../art/textures'
 import { group, piece } from '../paper/build'
 import { circle, rect } from '../paper/shapes'
-import { usePaperGroup } from '../paper/usePaperGroup'
+import { useStaticPaperGroup } from '../paper/usePaperGroup'
 import { foil, solid } from './paperSpecs'
 import { PAPER, STAGE } from './stageConfig'
 
@@ -12,7 +12,7 @@ import { PAPER, STAGE } from './stageConfig'
  * The control bar and strings are not part of M1; this only sets the stage for them.
  */
 export function OverheadRig() {
-  const g = usePaperGroup(() => {
+  const g = useStaticPaperGroup(() => {
     const root = new Group()
     root.name = 'rig'
     const half = STAGE.openingW / 2

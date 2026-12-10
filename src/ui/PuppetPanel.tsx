@@ -12,6 +12,7 @@ import {
   REST_POSE,
   type PoseKey,
 } from '../puppet/spec'
+import { Icon } from './Icons'
 import './puppetPanel.css'
 
 const GROUPS: { title: string; keys: PoseKey[] }[] = [
@@ -82,8 +83,8 @@ export function PuppetPanel() {
 
   if (!open) {
     return (
-      <button className="pp-tab" onClick={() => toggle('panelOpen')} title="Pose the puppet (D)">
-        Puppet
+      <button className="pp-tab" onClick={() => toggle('panelOpen')} title="Pose the puppet (D)" aria-label="Pose the puppet (D)">
+        <Icon name="puppet" />
       </button>
     )
   }
@@ -92,8 +93,8 @@ export function PuppetPanel() {
     <aside className="pp-panel" aria-label="Puppet controls">
       <header>
         <strong>The Librarian</strong>
-        <button onClick={() => toggle('panelOpen')} aria-label="Close">
-          ×
+        <button onClick={() => toggle('panelOpen')} aria-label="Close the posing panel" title="Close">
+          <Icon name="close" />
         </button>
       </header>
 

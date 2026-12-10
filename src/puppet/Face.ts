@@ -193,10 +193,14 @@ export function buildFace(): FaceRig {
     const lidMesh = cut(lid, { name: 'lid-shape', outline: lidOutline(LID_STEPS), paper: lidPaper, t: 0.0015, wob: 0, cast: false })
     lidMesh.geometry.dispose()
     lidMesh.geometry = lidShapes[LID_STEPS]
+    // the blink swaps this mesh's shape for the other stages, which have none of the data material sharing adds to a piece's own
+    // shape: so it keeps its own material (see shareMaterials in paper/bake.ts)
+    lidMesh.userData.noBake = true
     const lashShapes = shapeSet((q) => lashOutline(q, s), lashPaper)
     const lashMesh = cut(lid, { name: 'lashes', outline: lashOutline(LID_STEPS, s), paper: lashPaper, z: 0.001, t: 0.0015, wob: 0, cast: false })
     lashMesh.geometry.dispose()
     lashMesh.geometry = lashShapes[LID_STEPS]
+    lashMesh.userData.noBake = true
     eyes[side] = { lid, lidMesh, lashMesh, lashShapes, iris, q: LID_STEPS }
 
     // lower lash line stays put

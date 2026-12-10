@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
 import { Group } from 'three'
+import { reducedMotion } from '../engine/motion'
 import { PALETTE } from '../art/painters'
 import { fringeAlong, group, piece } from '../paper/build'
 import { buildPleated } from '../paper/pleats'
@@ -197,8 +198,9 @@ export function CurtainSystem() {
     if (t - last.current < 1 / 24) return
     last.current = t
     const drawn = useStage.getState().curtain
+    const still = reducedMotion()
     sway.current.forEach((h, i) => {
-      h.rotation.y = Math.sin(t * 0.45 + i * 1.7) * 0.006
+      h.rotation.y = still ? 0 : Math.sin(t * 0.45 + i * 1.7) * 0.006
     })
     // the tie-backs come undone as soon as the curtain starts to close; the panels gather at the walls and spread across
     const shut = drawn > 0.004
@@ -206,7 +208,7 @@ export function CurtainSystem() {
     panels.current.forEach((h, i) => {
       h.visible = shut
       h.scale.x = 0.2 + 0.8 * drawn
-      h.rotation.y = Math.sin(t * 0.45 + i * 1.7) * 0.004
+      h.rotation.y = still ? 0 : Math.sin(t * 0.45 + i * 1.7) * 0.004
     })
   })
 

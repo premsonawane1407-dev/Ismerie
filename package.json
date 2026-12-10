@@ -10,7 +10,11 @@
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node tools/test.mjs unit",
+    "test:browser": "node tools/test.mjs browser",
+    "test:budget": "node tools/test.mjs budget",
+    "test:all": "node tools/test.mjs all"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.21.0",

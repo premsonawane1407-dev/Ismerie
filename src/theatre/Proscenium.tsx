@@ -3,7 +3,7 @@ import { paintPrint, paintWood, PALETTE } from '../art/painters'
 import { cached } from '../art/textures'
 import { comb, group, piece } from '../paper/build'
 import { arch, arcPts, circle, rect, rosette, star, type Poly } from '../paper/shapes'
-import { usePaperGroup } from '../paper/usePaperGroup'
+import { useStaticPaperGroup } from '../paper/usePaperGroup'
 import { foil, glow, solid } from './paperSpecs'
 import { PAPER, STAGE, Z, stackZ } from './stageConfig'
 
@@ -24,7 +24,7 @@ function crest(x0: number, x1: number, yBase: number, n: number, rise: number): 
 
 /** The ornate paper proscenium: stacked cardstock layers, gilt foil, fluted pilasters, a crowned header. */
 export function Proscenium() {
-  const g = usePaperGroup(() => {
+  const g = useStaticPaperGroup(() => {
     const root = new Group()
     root.name = 'proscenium'
     const half = STAGE.openingW / 2
@@ -182,7 +182,7 @@ export function Proscenium() {
 
 /** The apron: the stage front with three arched recesses, and the row of paper footlights. */
 export function Apron() {
-  const g = usePaperGroup(() => {
+  const g = useStaticPaperGroup(() => {
     const root = new Group()
     root.name = 'apron'
     const w = STAGE.openingW / 2 + STAGE.pillar
@@ -254,7 +254,7 @@ export function Apron() {
 
 /** Nested dark card frames in front of the proscenium: the toy-theatre case that gives a shadow-box depth. */
 export function CaseFrames() {
-  const g = usePaperGroup(() => {
+  const g = useStaticPaperGroup(() => {
     const root = new Group()
     root.name = 'case'
     const frames = [

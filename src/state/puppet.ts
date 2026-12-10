@@ -54,6 +54,8 @@ interface PuppetState {
   nudge: (vx: number, vz?: number) => void
   /** Lets go of everything: the bar and strings return to where she simply hangs. */
   letGo: () => void
+  /** Puts away whichever card is open (help, moves, the show, hands). */
+  closeCards: () => void
   grab: (delta: 1 | -1) => void
   setExpr: (e: ExpressionName) => void
   setHand: (side: 'L' | 'R', p: HandPose) => void
@@ -117,6 +119,7 @@ export const usePuppet = create<PuppetState>((set) => ({
       }
     }),
   // the cards share the dock, so opening one puts the others away
+  closeCards: () => set(Object.fromEntries(CARDS.map((c) => [c, false])) as Partial<PuppetState>),
   toggle: (k) =>
     set((s) => ({ [k]: !s[k], ...(!s[k] && CARDS.includes(k) ? Object.fromEntries(CARDS.filter((c) => c !== k).map((c) => [c, false])) : {}) }) as Pick<PuppetState, typeof k>),
 }))

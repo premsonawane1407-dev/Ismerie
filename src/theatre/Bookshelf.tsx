@@ -4,7 +4,7 @@ import { cached } from '../art/textures'
 import { group, piece } from '../paper/build'
 import { between, makeRng, pick } from '../paper/rng'
 import { arch, arcPts, circle, rect, rosette } from '../paper/shapes'
-import { usePaperGroup } from '../paper/usePaperGroup'
+import { useStaticPaperGroup } from '../paper/usePaperGroup'
 import { foil, solid } from './paperSpecs'
 import { PAPER, Z } from './stageConfig'
 
@@ -20,7 +20,7 @@ export interface BookshelfProps {
  * hero books leaning out in front, a curved pediment and a cameo medallion on top.
  */
 export function Bookshelf({ x, seed = 1 }: BookshelfProps) {
-  const g = usePaperGroup(() => {
+  const g = useStaticPaperGroup(() => {
     const root = new Group()
     root.name = 'bookshelf'
     const w = 0.66

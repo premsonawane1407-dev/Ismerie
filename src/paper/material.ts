@@ -42,6 +42,19 @@ export interface PaperSize {
 export const DEFAULT_CORE = '#e8dcc3'
 
 /**
+ * What makes one piece's paper differ from another's, kept so that still pieces can be merged into one mesh without changing how
+ * they look (see bake.ts): how finely the grain tiles over this piece, and the strength and place of its uneven wash.
+ */
+export interface PaperBake {
+  /** The grain texture's repeat over the piece's own 0..1 UVs, or null when the piece has no grain. */
+  repeat: [number, number] | null
+  /** Whether the grain also drives roughness. */
+  roughness: boolean
+  wash: number
+  washOffset: [number, number]
+}
+
+/**
  * One paper material recipe. Every piece shares the same compiled shader and the same grain texture;
  * only small per-piece values (colour, repeat, wash offset) differ.
  */
@@ -62,10 +75,13 @@ export function createPaperMaterial(spec: PaperSpec, size: PaperSize = { w: 1, h
 
   if (spec.side !== undefined) m.side = spec.side
 
+  let repeat: [number, number] | null = null
+  let roughMap = false
   if (grainStrength > 0) {
     const grain = getGrainTexture().clone()
     const gs = spec.grainScale ?? 1
-    grain.repeat.set(Math.max(0.2, size.w / GRAIN_TILE) * gs, Math.max(0.2, size.h / GRAIN_TILE) * gs)
+    repeat = [Math.max(0.2, size.w / GRAIN_TILE) * gs, Math.max(0.2, size.h / GRAIN_TILE) * gs]
+    grain.repeat.set(repeat[0], repeat[1])
     grain.needsUpdate = true
     m.bumpMap = grain
     m.bumpScale = 0.075 * grainStrength
@@ -73,6 +89,7 @@ export function createPaperMaterial(spec: PaperSpec, size: PaperSize = { w: 1, h
       const rough = grain.clone()
       rough.needsUpdate = true
       m.roughnessMap = rough
+      roughMap = true
     }
   }
 
@@ -80,6 +97,7 @@ export function createPaperMaterial(spec: PaperSpec, size: PaperSize = { w: 1, h
   const r = makeRng(spec.seed ?? 1)
   const off = new Vector2(r(), r())
   m.userData.paper = true
+  m.userData.bake = { repeat, roughness: roughMap, wash, washOffset: [off.x, off.y] } satisfies PaperBake
   m.customProgramCacheKey = () => 'paper-wash-v1'
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uWashMap = { value: getWashTexture() }

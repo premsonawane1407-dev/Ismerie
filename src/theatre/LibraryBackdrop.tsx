@@ -4,7 +4,7 @@ import { cached } from '../art/textures'
 import { group, piece } from '../paper/build'
 import { makeRng, between } from '../paper/rng'
 import { arch, circle, rect, roundRect, type Poly, type Pt } from '../paper/shapes'
-import { usePaperGroup } from '../paper/usePaperGroup'
+import { useStaticPaperGroup } from '../paper/usePaperGroup'
 import { foil, glow, solid } from './paperSpecs'
 import { PAPER, STAGE, Z } from './stageConfig'
 
@@ -93,7 +93,7 @@ function sconce(root: Group, x: number, y: number, seed: number) {
 
 /** Everything painted onto the walls and seen through the window. */
 export function LibraryBackdrop() {
-  const g = usePaperGroup(() => {
+  const g = useStaticPaperGroup(() => {
     const root = new Group()
     root.name = 'backdrop'
     const bz = Z.backWall

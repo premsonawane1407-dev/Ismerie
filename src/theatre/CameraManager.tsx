@@ -1,6 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber'
-import { useEffect, useMemo, useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import { MathUtils, PerspectiveCamera, Vector3 } from 'three'
+import { reducedMotion } from '../engine/motion'
 import { usePuppet } from '../state/puppet'
 import { FIT } from './stageConfig'
 
@@ -26,10 +27,6 @@ export const SHOTS = {
 
 export type ShotName = keyof typeof SHOTS
 
-function prefersReducedMotion() {
-  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-}
-
 function requestedShot(): ShotName | null {
   const s = new URLSearchParams(window.location.search).get('shot')
   return s && s in SHOTS ? (s as ShotName) : null
@@ -45,27 +42,24 @@ export function CameraManager() {
   const state = useRef({ yaw: 0, pitch: 0 })
   /** 0 for the whole stage, 1 for the puppeteer's view. */
   const blend = useRef(0)
-  const reduced = useRef(false)
   const shot = useMemo(requestedShot, [])
   const target = useMemo(() => (shot ? new Vector3(...SHOTS[shot].target) : FULL_TARGET.clone()), [shot])
-
-  useEffect(() => {
-    reduced.current = prefersReducedMotion()
-  }, [])
 
   useFrame(({ pointer }, dt) => {
     const aspect = size.width / Math.max(1, size.height)
     const tanHalf = Math.tan(MathUtils.degToRad(FIT.fov) / 2)
     const fitDist = Math.max((FIT.yMax - FIT.yMin) / (2 * tanHalf), FIT.width / (2 * tanHalf * aspect))
     const baseDist = shot ? SHOTS[shot].dist : fitDist
-    blend.current += ((!shot && usePuppet.getState().closeIn ? 1 : 0) - blend.current) * (1 - Math.exp(-dt * 4))
+    const wanted = !shot && usePuppet.getState().closeIn ? 1 : 0
+    // a person who asked for less motion gets the other view at once, not a glide
+    blend.current = reducedMotion() ? wanted : blend.current + (wanted - blend.current) * (1 - Math.exp(-dt * 4))
     const e = blend.current
     const play = SHOTS.play
     const dist = baseDist + (play.dist - baseDist) * e
 
     const k = 1 - Math.exp(-dt * 3)
     // the view holds steady while a hand is on the bar, so the hand and the puppet do not slide against each other
-    const still = reduced.current || !!shot || usePuppet.getState().grabbing > 0
+    const still = reducedMotion() || !!shot || usePuppet.getState().grabbing > 0
     const tYaw = still ? 0 : -pointer.x * 0.05
     const tPitch = still ? 0 : pointer.y * 0.02
     state.current.yaw += (tYaw - state.current.yaw) * k

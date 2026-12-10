@@ -3,7 +3,7 @@ import { paintRug, paintTufted, PALETTE } from '../art/painters'
 import { cached } from '../art/textures'
 import { group, piece } from '../paper/build'
 import { arch, arcPts, circle, rect, roundRect, teardrop } from '../paper/shapes'
-import { usePaperGroup } from '../paper/usePaperGroup'
+import { useStaticPaperGroup } from '../paper/usePaperGroup'
 import { foil, glow, solid, walnutPaper } from './paperSpecs'
 import { PAPER, Z } from './stageConfig'
 
@@ -82,7 +82,7 @@ function buildArmchair(): Group {
 
 /** Desk, armchair and rug. Both pieces sit toward the sides, keeping the centre clear for the puppet. */
 export function StageFurniture() {
-  const g = usePaperGroup(() => {
+  const g = useStaticPaperGroup(() => {
     const root = new Group()
     root.name = 'furniture'
     const desk = buildDesk()

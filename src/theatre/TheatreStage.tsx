@@ -3,14 +3,14 @@ import { paintFloor, paintSky, paintWallSet, paintWood, PALETTE } from '../art/p
 import { toTexture } from '../art/paint'
 import { group, piece } from '../paper/build'
 import { arch, rect } from '../paper/shapes'
-import { usePaperGroup } from '../paper/usePaperGroup'
+import { useStaticPaperGroup } from '../paper/usePaperGroup'
 import { PAPER, STAGE, Z } from './stageConfig'
 
 const WINDOW = { x0: -0.27, x1: 0.27, y0: 0.42, yTop: 1.3 }
 
 /** The box set: floor, three walls, a window onto a painted sky, and the dark fly space above. */
 export function TheatreStage() {
-  const g = usePaperGroup(() => {
+  const g = useStaticPaperGroup(() => {
     const root = new Group()
     root.name = 'stage'
 

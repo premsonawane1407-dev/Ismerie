@@ -11,8 +11,10 @@ import { MarionetteRig } from '../strings/MarionetteRig'
 import { PropInput } from '../props/PropInput'
 import { PropsLayer } from '../props/PropsLayer'
 import { OverheadRig } from '../theatre/OverheadRig'
+import { QualityMonitor } from '../theatre/QualityMonitor'
 import { Apron, CaseFrames, Proscenium } from '../theatre/Proscenium'
 import { StageFurniture } from '../theatre/StageFurniture'
+import { ShadowCadence } from '../theatre/ShadowCadence'
 import { StageLighting } from '../theatre/StageLighting'
 import { TheatreStage } from '../theatre/TheatreStage'
 
@@ -22,6 +24,8 @@ export function TheatreScene() {
     <>
       <CameraManager />
       <StageLighting />
+      <ShadowCadence />
+      <QualityMonitor />
       <TheatreStage />
       <LibraryBackdrop />
       <Bookshelf x={-1.1} seed={1} />

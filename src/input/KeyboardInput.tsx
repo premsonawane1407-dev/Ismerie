@@ -53,7 +53,13 @@ export function KeyboardInput() {
     const down = (e: KeyboardEvent) => {
       if (typing(e.target) || e.ctrlKey || e.metaKey || e.altKey) return
       const k = e.key.toLowerCase()
-      if (k === ' ') {
+      if (k === 'escape') {
+        const s = usePuppet.getState()
+        if (s.help || s.moves || s.show || s.hands) {
+          s.closeCards()
+          e.preventDefault()
+        }
+      } else if (k === ' ') {
         // a focused button would also take the space as a click
         if ((e.target as HTMLElement | null)?.tagName === 'BUTTON') return
         usePuppet.getState().letGo()

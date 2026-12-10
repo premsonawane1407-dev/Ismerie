@@ -170,5 +170,18 @@ Tools verified on npm: `@gltf-transform/cli` 4.5.1 (MIT), `gltfpack`/`meshoptimi
 
 Many separate paper layers means many *materials*; the plan is to **share atlases and one paper shader** so draw calls stay low.
 
+**Measured at M9 (2026-12-11), and the limits the tests now hold** (desktop, one AMD integrated card, headless Chrome at 1440×900; run `npm run test:browser` and `npm run test:budget` to check them):
+
+| Budget | Design target (M1 guess) | Measured | Limit in the tests |
+|---|---|---:|---:|
+| First-load transfer | ≤ 25 MB | **427 kB** gzipped (physics 1.6 MB and the hand tracker load later, on demand) | 600 kB |
+| GPU texture memory | ≤ ~250 MB | **about 42 MB** (28 shared pictures behind 739 texture objects) | 100 MB |
+| Draw calls a frame | ≤ ~200 | **about 760** (1,930 before baking; the librarian alone is about 380) | 1,000 |
+| Triangles a frame (shadow pass included) | ≤ ~150k | **about 365k** (512k before) | 520k |
+| Meshes / materials | "a handful" of materials | **376 / 260** (584 / 1,100 before) | 420 / 320 |
+| Script time a frame | — | **about 9 ms** (22 ms before), 60 fps | 25 ms |
+
+The draw-call and triangle targets were set before the librarian was designed as about 190 separate cut pieces, and are replaced by what is measured and defended here. The cost that mattered was not triangles but the renderer's per-material set-up, which baking and material sharing removed.
+
 ## 10. Credits
 CC0 assets need no credit, but I recommend a "Credits" page listing each source and author as a courtesy and as an audit trail. It is **mandatory** for any CC-BY asset, and every commissioned or collaborator-made asset should be credited as agreed.

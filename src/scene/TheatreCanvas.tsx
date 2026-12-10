@@ -2,7 +2,9 @@ import { Canvas } from '@react-three/fiber'
 import { Suspense, useState, type ReactNode } from 'react'
 import { ACESFilmicToneMapping, SRGBColorSpace } from 'three'
 import { QUALITY, useQuality } from '../state/quality'
+import { hideBootNote } from '../app/boot'
 import { FIT } from '../theatre/stageConfig'
+import { installStats } from './stats'
 
 /**
  * The single WebGL canvas. Handles renderer settings, quality-tier pixel ratio, and context loss.
@@ -18,7 +20,10 @@ export function TheatreCanvas({ children }: { children: ReactNode }) {
         dpr={[1, QUALITY[tier].dprMax]}
         camera={{ fov: FIT.fov, near: 1, far: 12, position: [0, 1.3, 6] }}
         gl={{ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: false }}
-        onCreated={({ gl }) => {
+        onCreated={({ gl, scene, camera }) => {
+          if (import.meta.env.DEV) installStats(gl, scene, camera)
+          // the stage has its first frame: take the "setting up" note away
+          requestAnimationFrame(() => requestAnimationFrame(hideBootNote))
           gl.toneMapping = ACESFilmicToneMapping
           gl.toneMappingExposure = 1
           gl.outputColorSpace = SRGBColorSpace

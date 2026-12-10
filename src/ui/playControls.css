@@ -1,80 +1,176 @@
-/* The puppeteer's slip of card: same paper as the posing panel, at the bottom right. */
+/*
+ * The controls: small, dark and see-through, so the theatre stays the thing you look at.
+ * One set of colours for the dock, the cards, the posing panel and the captions.
+ */
+:root {
+  --ui-bg: rgba(15, 9, 13, 0.72);
+  --ui-bg-raised: rgba(239, 227, 198, 0.07);
+  --ui-line: rgba(239, 227, 198, 0.17);
+  --ui-text: #efe3c6;
+  --ui-dim: rgba(239, 227, 198, 0.8);
+  --ui-gold: #f0d08c;
+  --ui-gold-fill: rgba(240, 208, 140, 0.2);
+  --ui-hover: rgba(239, 227, 198, 0.13);
+  --ui-radius: 7px;
+  --ui-font: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+}
+
+/* the glass: dark, a little blurred behind, with a hairline edge */
+.pc-row,
+.pc-help,
+.pc-moves,
+.pp-panel,
+.pp-tab {
+  color: var(--ui-text);
+  background: var(--ui-bg);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  -webkit-backdrop-filter: blur(8px) saturate(1.1);
+  backdrop-filter: blur(8px) saturate(1.1);
+  font: 400 0.72rem/1.4 var(--ui-font);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .pc-row,
+  .pc-help,
+  .pc-moves,
+  .pp-panel,
+  .pp-tab {
+    background: rgba(15, 9, 13, 0.92);
+  }
+}
+
+/* ---- the dock ---- */
 .pc-dock {
   position: fixed;
-  right: 1rem;
-  bottom: 1rem;
+  right: 0.75rem;
+  bottom: 0.75rem;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 0.5rem;
-  /* leave room for the Puppet tab at the bottom left */
-  max-width: calc(100vw - 8rem);
-  color: #3a2418;
-  font: 400 0.8rem/1.35 Georgia, 'Times New Roman', serif;
+  gap: 0.4rem;
+  /* leave room for the Puppet button at the bottom left */
+  max-width: calc(100vw - 4rem);
   user-select: none;
 }
 
 .pc-row {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
   flex-wrap: wrap;
   justify-content: flex-end;
-  padding: 0.35rem 0.55rem;
-  background: #e8dcc3;
-  box-shadow: 0 2px 0 #c9b48b, 0 6px 14px rgba(0, 0, 0, 0.45);
-  transform: rotate(0.5deg);
+  gap: 0.15rem;
+  padding: 0.2rem;
 }
 
 .pc-hint {
-  font-style: italic;
-  color: #6a4a2e;
-  padding-right: 0.3rem;
-  /* the hint gives way to the buttons on a narrow screen */
   min-width: 0;
+  padding: 0 0.5rem 0 0.4rem;
   overflow: hidden;
+  color: var(--ui-dim);
+  font-style: italic;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.pc-row button {
+.pc-sep {
+  align-self: stretch;
+  width: 1px;
+  margin: 0.25rem 0.15rem;
+  background: var(--ui-line);
+}
+
+/* an icon button: small, square, outline only until it is touched or switched on */
+.ib {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
   flex: none;
-  white-space: nowrap;
-  min-height: 2rem;
-  padding: 0.2rem 0.8rem;
-  font: 600 0.8rem Georgia, 'Times New Roman', serif;
-  color: #3a2418;
-  background: #f4ecd9;
-  border: 1px solid #b59d72;
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0;
+  color: var(--ui-text);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 5px;
   cursor: pointer;
 }
 
-.pc-row button[aria-expanded='true'] {
-  background: #6a2a34;
-  border-color: #4a1b25;
-  color: #f4ecd9;
+.ib:hover {
+  background: var(--ui-hover);
 }
 
-.pc-help {
-  width: 21rem;
-  max-width: calc(100vw - 2rem);
-  padding: 0.6rem 0.9rem 0.7rem;
-  background: #e8dcc3;
-  box-shadow: 0 2px 0 #c9b48b, 0 10px 22px rgba(0, 0, 0, 0.55);
-  transform: rotate(-0.3deg);
+.ib[aria-expanded='true'],
+.ib[aria-pressed='true'] {
+  color: var(--ui-gold);
+  background: var(--ui-gold-fill);
+  border-color: rgba(240, 208, 140, 0.45);
 }
 
-.pc-help h3 {
-  margin: 0.2rem 0 0.25rem;
-  font-size: 0.7rem;
-  letter-spacing: 0.08em;
+/* a small gold dot: the camera is on */
+.ib[data-live='true']::after {
+  content: '';
+  position: absolute;
+  top: 0.28rem;
+  right: 0.28rem;
+  width: 0.34rem;
+  height: 0.34rem;
+  background: var(--ui-gold);
+  border-radius: 50%;
+}
+
+.ui-icon {
+  display: block;
+}
+
+/* a button that says what it does, for the moments it matters (a book in reach) */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: 1.9rem;
+  padding: 0 0.6rem 0 0.45rem;
+  color: var(--ui-gold);
+  background: var(--ui-gold-fill);
+  border: 1px solid rgba(240, 208, 140, 0.45);
+  border-radius: 5px;
+  font: 600 0.72rem var(--ui-font);
+  cursor: pointer;
+}
+
+/* ---- the cards ---- */
+.pc-help,
+.pc-moves {
+  width: 16.5rem;
+  max-width: calc(100vw - 1.5rem);
+  max-height: calc(100vh - 6.5rem);
+  max-height: calc(100dvh - 6.5rem);
+  padding: 0.55rem 0.7rem 0.65rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(239, 227, 198, 0.3) transparent;
+}
+
+.pc-help h3,
+.pc-moves h3 {
+  margin: 0.55rem 0 0.25rem;
+  color: var(--ui-gold);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #7a5a3a;
+}
+
+.pc-help h3:first-child,
+.pc-moves h3:first-child {
+  margin-top: 0.1rem;
 }
 
 .pc-help ul {
-  margin: 0 0 0.5rem;
-  padding-left: 1.1rem;
+  margin: 0 0 0.3rem;
+  padding-left: 1rem;
 }
 
 .pc-help li {
@@ -83,60 +179,58 @@
 
 .pc-help kbd {
   display: inline-block;
-  min-width: 1.15rem;
-  padding: 0 0.25rem;
+  min-width: 1.05rem;
+  padding: 0 0.22rem;
+  color: var(--ui-text);
   text-align: center;
-  font: 600 0.72rem Georgia, serif;
-  background: #f4ecd9;
-  border: 1px solid #b59d72;
+  font: 600 0.66rem var(--ui-font);
+  background: var(--ui-bg-raised);
+  border: 1px solid var(--ui-line);
   border-bottom-width: 2px;
-}
-
-.pc-row button[aria-expanded='true'],
-.pc-moves button[aria-pressed='true'] {
-  background: #6a2a34;
-  border-color: #4a1b25;
-  color: #f4ecd9;
-}
-
-.pc-moves {
-  width: 21rem;
-  max-width: calc(100vw - 2rem);
-  padding: 0.6rem 0.9rem 0.7rem;
-  background: #e8dcc3;
-  box-shadow: 0 2px 0 #c9b48b, 0 10px 22px rgba(0, 0, 0, 0.55);
-  transform: rotate(0.3deg);
-}
-
-.pc-moves h3 {
-  margin: 0.2rem 0 0.35rem;
-  font-size: 0.7rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #7a5a3a;
+  border-radius: 3px;
 }
 
 .pc-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 0.35rem;
-  margin-bottom: 0.6rem;
+  gap: 0.25rem;
+  margin-bottom: 0.4rem;
 }
 
 .pc-seg {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 0.35rem;
+  gap: 0.25rem;
 }
 
-.pc-moves button {
-  min-height: 2rem;
-  padding: 0.2rem 0.3rem;
-  font: 600 0.78rem Georgia, 'Times New Roman', serif;
-  color: #3a2418;
-  background: #f4ecd9;
-  border: 1px solid #b59d72;
+/* the text buttons inside a card */
+.pc-moves button,
+.pp-panel button {
+  min-height: 1.6rem;
+  padding: 0.12rem 0.35rem;
+  color: var(--ui-text);
+  font: 500 0.7rem var(--ui-font);
+  background: var(--ui-bg-raised);
+  border: 1px solid var(--ui-line);
+  border-radius: 5px;
   cursor: pointer;
+}
+
+.pc-moves button:hover,
+.pp-panel button:hover {
+  background: var(--ui-hover);
+}
+
+.pc-moves button[aria-pressed='true'],
+.pp-panel button.on {
+  color: var(--ui-gold);
+  background: var(--ui-gold-fill);
+  border-color: rgba(240, 208, 140, 0.45);
+}
+
+.pc-moves button:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 .pc-moves .pc-stop {
@@ -144,35 +238,23 @@
 }
 
 .pc-note {
-  margin: 0.45rem 0 0;
-  font-style: italic;
-  color: #6a4a2e;
+  margin: 0.4rem 0 0;
+  color: var(--ui-dim);
 }
 
 .pc-books {
   grid-template-columns: repeat(2, 1fr);
-  margin: 0.6rem 0 0;
-}
-
-.pc-moves button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-/* the button that appears in the dock when a book is in reach or in her hand */
-.pc-row .pc-take {
-  background: #e9d49a;
-  border-color: #9a7a2e;
+  margin: 0.3rem 0 0;
 }
 
 .pc-show .pc-title {
-  margin: 0 0 0.25rem;
-  font-weight: 700;
-  color: #4a1b25;
+  margin: 0 0 0.2rem;
+  color: var(--ui-text);
+  font-weight: 600;
 }
 
 .pc-show .pc-note {
-  margin: 0 0 0.5rem;
+  margin: 0 0 0.45rem;
 }
 
 .pc-transport {
@@ -183,63 +265,153 @@
   grid-template-columns: 1fr 1fr;
 }
 
+.pc-two-wide {
+  grid-template-columns: 1fr;
+}
+
 .pc-bar {
-  height: 0.45rem;
-  background: #cdbb94;
-  box-shadow: inset 0 1px 0 #b59d72;
+  height: 0.3rem;
+  background: rgba(239, 227, 198, 0.16);
+  border-radius: 2px;
 }
 
 .pc-bar span {
   display: block;
   height: 100%;
-  background: #6a2a34;
+  background: var(--ui-gold);
+  border-radius: 2px;
 }
 
 .pc-time {
-  margin: 0.25rem 0 0.6rem;
-  font-size: 0.72rem;
-  color: #6a4a2e;
+  margin: 0.25rem 0 0.4rem;
+  color: var(--ui-dim);
+  font-size: 0.66rem;
 }
 
-.pc-row .pc-show-btn {
-  background: #6a2a34;
-  border-color: #4a1b25;
-  color: #f4ecd9;
+/* a labelled drop-down, for the camera */
+.ui-field {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.35rem 0 0;
 }
 
-/* on a narrow window the buttons need all the room */
+.ui-field span {
+  flex: none;
+  color: var(--ui-dim);
+}
+
+.ui-field select {
+  flex: 1;
+  min-width: 0;
+  height: 1.6rem;
+  padding: 0 0.3rem;
+  color: var(--ui-text);
+  font: 500 0.7rem var(--ui-font);
+  background: rgba(15, 9, 13, 0.85);
+  border: 1px solid var(--ui-line);
+  border-radius: 5px;
+}
+
+.ui-field select option {
+  color: var(--ui-text);
+  background: #120a0e;
+}
+
+.pc-preview {
+  display: block;
+  width: 13rem;
+  max-width: 100%;
+  margin: 0.3rem 0;
+  aspect-ratio: 4 / 3;
+  background: #000;
+  border: 1px solid var(--ui-line);
+  border-radius: 5px;
+}
+
+.pc-hands .pc-error {
+  color: #ffb4a8;
+  font-weight: 600;
+}
+
+/* ---- the words of the show ---- */
+.pc-captions {
+  position: fixed;
+  left: 50%;
+  bottom: 3.6rem;
+  z-index: 5;
+  max-width: min(34rem, calc(100vw - 2rem));
+  transform: translateX(-50%);
+  text-align: center;
+  pointer-events: none;
+}
+
+.pc-captions p {
+  margin: 0;
+  padding: 0.35rem 0.9rem 0.4rem;
+  color: #f6edd6;
+  font: italic 500 1rem/1.35 Georgia, 'Times New Roman', serif;
+  background: var(--ui-bg);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: pc-slip 0.3s ease-out;
+}
+
+@keyframes pc-slip {
+  from {
+    opacity: 0;
+    transform: translateY(0.4rem);
+  }
+}
+
+/* ---- the keyboard's place ---- */
+.pc-dock button:focus-visible,
+.pc-dock select:focus-visible,
+.pp-panel button:focus-visible,
+.pp-panel input:focus-visible,
+.pp-panel select:focus-visible,
+.pp-tab:focus-visible {
+  outline: 2px solid var(--ui-gold);
+  outline-offset: 1px;
+}
+
+/* ---- a narrow window ---- */
 @media (max-width: 960px) {
   .pc-hint {
     display: none;
   }
 }
 
-.pc-captions {
-  position: fixed;
-  left: 50%;
-  bottom: 4.6rem;
-  transform: translateX(-50%);
-  z-index: 5;
-  max-width: min(34rem, calc(100vw - 2rem));
-  pointer-events: none;
-  text-align: center;
-}
+@media (max-width: 720px) {
+  .pc-dock {
+    /* clear of the Puppet button at the bottom left */
+    left: 3.7rem;
+    right: 0.5rem;
+    bottom: 0.75rem;
+    max-width: none;
+    align-items: stretch;
+  }
 
-.pc-captions p {
-  margin: 0;
-  padding: 0.45rem 1.1rem 0.5rem;
-  font: italic 600 1.05rem Georgia, 'Times New Roman', serif;
-  color: #3a2418;
-  background: #f1e6c9;
-  box-shadow: 0 2px 0 #c9b48b, 0 8px 18px rgba(0, 0, 0, 0.5);
-  transform: rotate(-0.4deg);
-  animation: pc-slip 0.35s ease-out;
-}
+  .pc-help,
+  .pc-moves {
+    width: auto;
+    max-width: none;
+    max-height: calc(100dvh - 5.5rem);
+  }
 
-@keyframes pc-slip {
-  from {
-    opacity: 0;
-    transform: translateY(0.5rem) rotate(-0.4deg);
+  .pc-row {
+    justify-content: center;
+  }
+
+  .ib,
+  .chip {
+    height: 2.3rem;
+  }
+
+  .ib {
+    width: 2.3rem;
   }
 }
 
@@ -249,21 +421,19 @@
   }
 }
 
-.pc-preview {
-  display: block;
-  width: 15rem;
-  max-width: 100%;
-  margin: 0.2rem 0 0.35rem;
-  aspect-ratio: 4 / 3;
-  background: #2a1a12;
-  box-shadow: inset 0 0 0 2px #b59d72;
+.pc-four {
+  grid-template-columns: repeat(4, 1fr);
 }
 
-.pc-hands .pc-error {
-  color: #8a1f2d;
-  font-weight: 600;
-}
-
-.pc-two-wide {
-  grid-template-columns: 1fr;
+/* a short word from the theatre: something it did by itself */
+.pc-toast {
+  max-width: 17rem;
+  padding: 0.4rem 0.6rem;
+  color: var(--ui-text);
+  background: var(--ui-bg);
+  border: 1px solid rgba(240, 208, 140, 0.45);
+  border-radius: var(--ui-radius);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  font: 400 0.72rem/1.4 var(--ui-font);
 }

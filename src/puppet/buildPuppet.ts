@@ -2,6 +2,7 @@ import { Group } from 'three'
 import { buildBody, type BodyRig } from './Costume'
 import { buildFace, type FaceRig } from './Face'
 import { buildHair, type HairRig } from './Hair'
+import { shareMaterials } from '../paper/bake'
 import { DIM, HEAD_SCALE, ZT } from './spec'
 
 export interface PuppetRig extends BodyRig {
@@ -49,5 +50,6 @@ export function buildPuppet(): PuppetRig {
   headStack.add(face.group, hair.group)
 
   const body = buildBody(pelvis, torso)
+  shareMaterials(root)
   return { root, pelvis, torso, headPivot, headStack, face, hair, ...body }
 }

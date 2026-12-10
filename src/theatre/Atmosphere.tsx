@@ -3,6 +3,7 @@ import { Bloom, EffectComposer, ToneMapping, Vignette } from '@react-three/postp
 import { ToneMappingMode } from 'postprocessing'
 import { useEffect, useMemo, useRef } from 'react'
 import { ACESFilmicToneMapping, BufferAttribute, BufferGeometry, NoToneMapping, Points } from 'three'
+import { reducedMotion } from '../engine/motion'
 import { makeRng } from '../paper/rng'
 import { QUALITY, useQuality } from '../state/quality'
 
@@ -29,7 +30,7 @@ function Motes({ count }: { count: number }) {
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime
-    if (t - last.current < 1 / 24 || !ref.current) return
+    if (t - last.current < 1 / 24 || !ref.current || reducedMotion()) return
     last.current = t
     const p = geometry.getAttribute('position') as BufferAttribute
     for (let i = 0; i < count; i++) {

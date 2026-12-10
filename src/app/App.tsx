@@ -1,4 +1,5 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
+import { hideBootNote } from './boot'
 import { TheatreCanvas } from '../scene/TheatreCanvas'
 import { TheatreScene } from '../scene/TheatreScene'
 import { PlayControls } from '../ui/PlayControls'
@@ -17,6 +18,10 @@ function webglAvailable(): boolean {
 
 export function App() {
   const ok = useMemo(webglAvailable, [])
+  // with no WebGL there is no stage to wait for: show the explanation at once
+  useEffect(() => {
+    if (!ok) hideBootNote()
+  }, [ok])
   if (!ok) {
     return (
       <div className="paper-note paper-note--center">
@@ -26,13 +31,14 @@ export function App() {
     )
   }
   return (
-    <div className="stage-root">
+    <main className="stage-root">
+      <h1 className="sr-only">The Librarian's Theatre</h1>
       <TheatreCanvas>
         <TheatreScene />
       </TheatreCanvas>
       <Captions />
       <PlayControls />
       <PuppetPanel />
-    </div>
+    </main>
   )
 }

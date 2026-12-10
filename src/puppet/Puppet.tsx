@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import { disposeObject } from '../engine/disposal'
+import { reducedMotion } from '../engine/motion'
 import { paperStepped } from '../engine/paperClock'
 import { usePuppet, type Cadence } from '../state/puppet'
 import { PUPPET_ORIGIN } from '../theatre/stageConfig'
@@ -29,7 +30,6 @@ const blinkCurve = (ph: number) => (ph < 0.38 ? Math.sin((Math.PI / 2) * (ph / 0
 /** `?blink=0..1` holds the eyes at that blink amount, for checking the lid shapes. */
 const HOLD_BLINK = typeof window === 'undefined' ? NaN : parseFloat(new URLSearchParams(window.location.search).get('blink') ?? '')
 
-const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 /**
  * The paper librarian, standing in the clear centre of the stage. Her pieces update at the chosen cadence (by default about
@@ -51,15 +51,10 @@ export function Puppet() {
   const nextStep = useRef(0)
   const blink = useRef({ next: 2.5, t: -1 })
   const lastHands = useRef('')
-  const calm = useRef(false)
-
-  useEffect(() => {
-    calm.current = reducedMotion()
-  }, [])
-
   useFrame(({ clock }, dt) => {
     const st = usePuppet.getState()
-    const cad = calm.current ? CADENCE.smooth : CADENCE[st.cadence]
+    const calm = reducedMotion()
+    const cad = calm ? CADENCE.smooth : CADENCE[st.cadence]
     acc.current += Math.min(dt, 0.1)
     if (cad.step > 0 && acc.current < nextStep.current) return
     const d = acc.current
@@ -70,7 +65,7 @@ export function Puppet() {
     const t = clock.elapsedTime
     nextStep.current = cad.step > 0 ? (st.grabbing > 0 ? cad.held : cad.step) * (1 - cad.jitter + Math.random() * 2 * cad.jitter) : 0
     const k = 1 - Math.exp(-d * 9)
-    const idle = st.idle && !calm.current
+    const idle = st.idle && !calm
 
     // 'strings': the paper follows the marionette solver (stepped every frame by MarionetteRig).
     // 'pose': ease the joints toward the slider values directly.

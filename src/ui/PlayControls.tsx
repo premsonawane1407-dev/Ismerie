@@ -3,11 +3,14 @@ import { usePuppet, type Cadence } from '../state/puppet'
 import { pauseShow, playShow, resumeShow } from '../performance/instance'
 import { useDirector } from '../state/director'
 import { useProps } from '../state/props'
+import { useQuality, type QualityChoice } from '../state/quality'
 import { HandsCard } from './HandsCard'
 import { useTracking } from '../state/tracking'
+import { Icon } from './Icons'
 import { ShowCard } from './ShowControls'
 import './playControls.css'
 
+const QUALITY_LABEL: Record<QualityChoice, string> = { auto: 'Auto', high: 'High', medium: 'Medium', low: 'Low' }
 const CADENCE_LABEL: Record<Cadence, string> = { smooth: 'Smooth', handmade: 'Handmade', stopMotion: 'Stop-motion' }
 const CADENCE_NOTE: Record<Cadence, string> = {
   smooth: 'The paper moves every frame.',
@@ -28,12 +31,21 @@ export function PlayControls() {
   const showState = useDirector((s) => s.state)
   const playing = usePuppet((s) => s.playing)
   const cadence = usePuppet((s) => s.cadence)
+  const quality = useQuality((s) => s.choice)
+  const tier = useQuality((s) => s.tier)
+  const notice = useQuality((s) => s.notice)
   const booksReady = useProps((s) => s.ready)
   const reach = useProps((s) => s.reach)
   const holding = useProps((s) => s.holding)
   const { hold, tidy } = useProps.getState()
   const { toggle, letGo, playClip, setCadence } = usePuppet.getState()
   if (mode !== 'strings' || !showRig) return null
+  const transport =
+    showState === 'playing'
+      ? { icon: 'pause' as const, label: 'Pause the show (P)', run: pauseShow }
+      : showState === 'paused'
+        ? { icon: 'play' as const, label: 'Resume the show (P)', run: resumeShow }
+        : { icon: 'play' as const, label: showState === 'done' ? 'Play the show again (P)' : 'Play the show (P)', run: playShow }
   return (
     <aside className="pc-dock" aria-label="Puppeteer controls">
       {help && (
@@ -106,6 +118,15 @@ export function PlayControls() {
             ))}
           </div>
           <p className="pc-note">{CADENCE_NOTE[cadence]} Hold the bar and she answers your hand.</p>
+          <h3>Picture</h3>
+          <div className="pc-seg pc-four" role="group" aria-label="Picture quality">
+            {(Object.keys(QUALITY_LABEL) as QualityChoice[]).map((c) => (
+              <button key={c} aria-pressed={c === quality} onClick={() => useQuality.getState().choose(c)}>
+                {QUALITY_LABEL[c]}
+              </button>
+            ))}
+          </div>
+          <p className="pc-note">{quality === 'auto' ? `Starts high and steps down by itself if the stage cannot keep up. Now: ${tier}.` : 'Fixed. Lower it if the show stutters.'}</p>
           <h3>The books</h3>
           <div className="pc-grid pc-books">
             <button onClick={hold} disabled={!booksReady}>
@@ -117,38 +138,45 @@ export function PlayControls() {
           </div>
         </section>
       )}
-      <div className="pc-row">
+      {notice && (
+        <div className="pc-toast" role="status">
+          {notice}
+        </div>
+      )}
+      <div className="pc-row" role="toolbar" aria-label="Theatre controls">
         {!help && !moves && !showCard && !handsCard && (
           <span className="pc-hint">
             {showState === 'playing' ? 'The show is on (P pauses it)' : showState === 'paused' ? 'The show is waiting (P goes on)' : reach ? 'A book is in reach (G)' : holding > 0 ? 'Press G to put it down' : 'Drag the bar, the knobs and the rings'}
           </span>
         )}
-        {showState === 'playing' || showState === 'paused' ? (
-          <button onClick={showState === 'playing' ? pauseShow : resumeShow} className="pc-take">
-            {showState === 'playing' ? 'Pause' : 'Resume'}
-          </button>
-        ) : null}
         {booksReady && (reach || holding > 0) && (
-          <button onClick={hold} className="pc-take">
+          <button className="chip" onClick={hold}>
+            <Icon name="book" />
             {reach ? 'Take book' : 'Put down'}
           </button>
         )}
-        <button onClick={showState === 'idle' || showState === 'done' ? playShow : () => toggle('show')} aria-expanded={showCard} className="pc-show-btn">
-          {showState === 'idle' || showState === 'done' ? 'Play the show' : 'The show'}
+        <button className="ib" onClick={transport.run} aria-label={transport.label} title={transport.label}>
+          <Icon name={transport.icon} />
         </button>
-        <button onClick={() => toggle('show')} aria-expanded={showCard} aria-label="Show controls">
-          ⋯
+        <button className="ib" onClick={() => toggle('show')} aria-expanded={showCard} aria-label="Show controls" title="Show controls">
+          <Icon name="sliders" />
         </button>
-        <button onClick={() => toggle('hands')} aria-expanded={handsCard}>
-          {camera === 'ready' || camera === 'tracking' ? 'Hands ●' : 'Hands'}
+        <span className="pc-sep" aria-hidden="true" />
+        <button className="ib" onClick={() => toggle('hands')} aria-expanded={handsCard} data-live={camera === 'ready' || camera === 'tracking'} aria-label="Hands and camera" title="Hands and camera">
+          <Icon name="hand" />
         </button>
-        <button onClick={() => toggle('moves')} aria-expanded={moves}>
-          Moves
+        <button className="ib" onClick={() => toggle('moves')} aria-expanded={moves} aria-label="Moves" title="Moves (M)">
+          <Icon name="dancer" />
         </button>
-        <button onClick={() => toggle('closeIn')}>{closeIn ? 'Pull back' : 'Close in'}</button>
-        <button onClick={letGo}>Let go</button>
-        <button onClick={() => toggle('help')} aria-expanded={help}>
-          {help ? 'Close' : 'How to play'}
+        <button className="ib" onClick={() => toggle('closeIn')} aria-pressed={closeIn} aria-label={closeIn ? 'Pull back' : 'Close in'} title={closeIn ? 'Pull back (C)' : 'Close in (C)'}>
+          <Icon name={closeIn ? 'zoomOut' : 'zoomIn'} />
+        </button>
+        <span className="pc-sep" aria-hidden="true" />
+        <button className="ib" onClick={letGo} aria-label="Let go of the strings" title="Let go (Space)">
+          <Icon name="reset" />
+        </button>
+        <button className="ib" onClick={() => toggle('help')} aria-expanded={help} aria-label="How to play" title="How to play (H)">
+          <Icon name="help" />
         </button>
       </div>
     </aside>
