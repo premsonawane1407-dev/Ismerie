@@ -1,0 +1,373 @@
+# Architecture Proposal & Implementation Roadmap
+
+**Date:** 2026-12-10 · **Revision 7 (M5 built, paper-cut direction)** · **Status:** M0 and M1 done and reviewed; M2 (the paper librarian) built and refined; M3 (the control bar, strings and solver) and M4 (play her with the mouse, a finger or the keyboard) built; **M5 (nine moves she can perform, and the cadence setting) is built and waiting for your review.** M6 (props) has not started.
+
+> **Revision 7, what changed since revision 6: M5 is built, and the skirt no longer opens.**
+> - **The skirt never shows an inside.** A lifted knee used to swing the front panels up and leave a dark under-layer, and a bare thigh, showing through a slit. Now (1) the dark petticoat is gone: what stays hung behind the swinging front is **the back of the skirt, the same pleated green, a shade darker**, over a plain green under-layer; (2) each leg wears **the skirt's cloth over its thigh**, glued to the leg, so the thigh is never bare when the knee comes forward (at rest it hides behind the skirt); (3) the front panels swing in **graded steps** (the whole front over a leg rides up with its knee and eases off toward the other side), so no slit opens between neighbours. Checked in the browser at ten leg poses (one or both knees lifted, legs spread, a leg swung back) and in the walk.
+> - **Moves (`src/animation/`, plain TypeScript).** A clip never names a joint: it says where the bar goes, how the head paddle is turned and how far each string is drawn in, as offsets from hanging. The nine moves are **Idle** (breathing and a slow look about, loops), **Look around**, **Wave**, **Bow**, **March** (in place, loops), **Stroll left** and **Stroll right** (four steps across the stage; the bar stays where she ends up), **Sit** and **Reach**. `clips.ts` holds them (monotone-cubic keyframes, so a hold stays a hold); `player.ts` plays and blends them: starting a move fades it in while the last one fades out (the weights always sum to one); a walk hands its new place to the control pose; while a hand holds the bar or a string the clips ease down to 15 % and slow with it, so the puppeteer always wins.
+> - **Cadence (D12).** *Smooth* (every frame), *Handmade* (about 24 a second with a little irregularity, the default) and *Stop-motion* (about 12 a second); *prefers-reduced-motion* forces Smooth. The step timer keeps its remainder, so the average rate is true on any screen: measured in the browser at **60.2 / 23.8 / 12.0 updates a second** on a 60 Hz display. While a hand holds the strings the paper steps faster (36 / 24 Hz), so it answers the hand.
+> - **UI.** A **Moves** button in the dock (or press **M**) opens a paper card: nine moves, Stop, and the three cadence settings with a one-line note. The dev panel's "Demonstrations" became the same list.
+> - **Three rig fixes this needed.** (1) **A back string** (a ninth string, from the rear of the cross bar to the back of the hips, with its own brass ring and key **5**): drawn in with the bar leaning forward it holds the hips back, which is how a marionette bows (spine leans about 26 degrees). It hangs 6 cm slack so a wild shake cannot snatch the hips: at 3 cm of slack or less the shake battery had one recovery. (2) **The head paddle's nod did nothing** (its two strings hang at the same depth, so tilting the paddle cannot tip the head): the paper head now shows the paddle's nod directly (a retarget mapping, not a clip naming a joint). This also fixes dragging the paddle down in M4. (3) **The bar can go lower** (-0.26 m instead of -0.12) so she can sit.
+> - **Checks run:** each move headless (1/60 s frames): no recoveries; a walk travels 0.5 m with the stance foot sliding about 0.2 m (the bar is held 2 cm low in a walk so her feet take weight and stay planted: marching in place slides only 13 mm); sit lowers the hips from 0.42 to 0.24 m with the thighs at 68 degrees. The 30 s solver battery and the fling stress test (bar jumping, every control jumping at random every 0.15 s) are back to **zero recoveries**. In the browser I watched the bow, sit, reach and a stroll play, checked the wave by the bar's values, and measured the cadence rates. `tsc` is clean and `npm run build` passes.
+> - **Honest limits.** *Sit* is a seat on air (no chair until M6), so it reads as perching or a low curtsy. *Bow* is a lean of about 26 degrees: she is a flat paper figure facing the audience, so a bow can only show as foreshortening and a dipped head. A *walk* in a flat front view reads as a stroll with alternating knees, not a profile walk. I judged all of this by eye in the browser and by numbers; none of it has been tested on a phone.
+> - **Not done in M5:** props (M6), the director (M7), hand tracking (M9), a clip editor, and the speed of a clip as a setting.
+
+> **Revision 6, what changed since revision 5: M4 is built, and the strings are thinner.**
+> - **Thinner strings.** They are drawn as hairlines, the two that cross the skirt (the knee strings) the thinnest. A thread narrower than a pixel is drawn about one pixel wide and faded to the strength it should have, so it looks thin without flickering. The looks live in `STRING_LOOK` in `src/strings/MarionetteRig.tsx`.
+> - **Grab the real controller.** Pointer Events on the stage (mouse, pen and touch, several fingers at once, no hover needed): **drag the wooden bar** to walk her about; **turn the brass knobs** at the bar's ends to tilt it; **drag the small head paddle** to turn and nod her head, and **turn its knobs** to tilt it; **lift a brass ring** above each hand or knee to draw that string in. Grips are picked on the screen, nearest first and within a reach that is larger for a finger (34 px) than for a mouse (16 px); points beat lines, so a knob wins over the bar behind it. The drag happens on a vertical plane at the grip's depth.
+> - **Keyboard.** Arrows move the bar; W/S forward and back; Q/E tilt; R/F lean; Z/X turn; J/L head turn; I/K nod; U/O head tilt; hold 1/2 for the hands and 3/4 for the knees; **Space** lets go; **C** closes in; **H** shows the help card. A tap shorter than a frame still counts.
+> - **Play controls (`src/ui/PlayControls.tsx`):** a small paper-styled dock at the bottom right with a hint, **Close in / Pull back**, **Let go** and **How to play** (a card listing the mouse, touch and keyboard controls). **Close in** eases the camera to the `play` shot so the bar is big enough to grab (the default view shows it only about 110 px wide). The camera sway is frozen while a grip is held.
+> - **Hands that don't throw her about.** Each control has a top speed, the bar follows the hand with a stiffer spring while it is held (omega 22, otherwise 9), and the paper steps at 36 Hz instead of 24 Hz while it is held, so it feels responsive.
+> - **File layout (new):** `src/interaction/{grips,gripState,PuppeteerInput}` (picking, drag maths, the pointer controller), `src/input/KeyboardInput.tsx`, `src/ui/PlayControls.tsx` and `playControls.css`. `PUPPET_ORIGIN` now lives in `src/theatre/stageConfig.ts`.
+> - **Checks run:** a solver stress test of fling-style input (the bar jumping 0.6 m every quarter second, roll and yaw flips, hand and knee yanks, every control jumping to a random place every 0.15 s) at 1/60 s and 1/20 s frames: **no recoveries, rods exactly at their design lengths**. The 30 s battery from M3 still finishes clean. Grip picking and drag maths were tested headless. In the browser pane I dragged a hand ring, the bar, the tilt knob and the paddle with a real mouse, drove the keys, and sent two simultaneous touch pointers (one a finger's width off a ring); all behaved. `tsc` is clean and `npm run build` passes.
+> - **Not verified:** real frame rate and how the drag *feels*. The embedded browser pane renders at only about 1–2 frames a second, so motion could not be judged there; the solver costs about 0.3 ms a frame when timed in Node. **A phone or tablet was not available**, so touch was tested with synthetic touch pointer events only. Portrait phones are still out of scope (desktop first).
+> - **Not done in M4:** animation clips (M5), props (M6), the director (M7), hand tracking (M9).
+
+> **Revision 5, what changed since revision 4: M3 is built.**
+> - **The librarian now hangs from a wooden control bar on eight visible strings** (two to the head, two to the shoulders, two to the hands, two to the knees) and is moved by a **custom solver**, not by joint sliders. The panel (press **D**) has a "Drive" switch: *On strings* (the default) or *Pose directly* (the M2 behaviour, kept for checking the art).
+> - **The pipeline:** control pose (bar position and tilt, head paddle, four string pulls) → bar → strings → solver → paper joint angles → the paper pieces, at the paper's ~24 Hz cadence. Nothing above the solver ever names a joint angle.
+> - **Solver (`src/physics`, `src/rig`):** small-steps XPBD at a fixed 1/480 s sub-step (two iterations), so it is frame-rate independent. The body is 23 particles: pelvis, torso and head are rigid clusters held by distance rods; joints are shared particles; ranges of movement are limits that swing whole body parts without adding momentum (waist and neck cone and twist, shoulder cone, a planar elbow that folds either way, a one-sided knee, hip plane limits); strings are tension-only compliant tethers with damping; feet meet the floor with friction. Air drag has a speed-squared term so a big swing dies down. The string lengths are calibrated at start-up so she hangs at the height she was built for (all particles within 2 mm of the design pose).
+> - **The retarget (`src/puppet/applyMarionette.ts`):** reads the particles, builds each body's frame, and writes only joint rotations and the pelvis position. Each paper piece keeps its place in its parent's frame, so pieces cannot come apart.
+> - **Rendering (`src/strings/MarionetteRig.tsx`):** the bar, its cross bar, head paddle, leg bar, handle and brass eyes are wood; the strings are camera-facing ribbons from the bar to the paper. The bar moves every frame; the paper steps at ~24 Hz.
+> - **Dev panel:** puppeteer presets (Hang, Lift, Wave hello, Raise both, Lift a knee, Look aside, Lean in), three looping demonstrations (Sway, Wave, March), shove buttons, a show/hide switch for the rig, and a slider for every bar, paddle and string control. A new camera shot: `?shot=strings`.
+> - **Headless checks run (1/60 s frames, 30 s each):** rest, march, both knees, knees over-pulled, wave, sway, look around and lift all finish with **no recoveries and rods within 0.2 mm**; an absurd shake (the bar swung 0.3 to 0.5 m at 3 to 7 rad/s) also finishes with none. A watchdog hangs the puppet back under the bar if it ever runs away.
+> - **Not done in M3:** pointer and touch control (M4), animation clips (M5), props (M6), the director (M7), hand tracking (M9). The strings are straight ribbons (no sag), and the lifted-knee skirt panels still use the M2 swing, which can show the wall under a raised hem.
+
+> **Revision 4, what changed since revision 3.**
+> - **D1–D12 and my recommended answers are approved** ("i approve of the questions u asked, good work, continue"). That includes `git init` and the staged install. Nothing is committed, and I still download no assets.
+> - **The stage is a little wider:** the opening is now **3.0 W × 2.05 H** (was 2.6) and the camera fit box is **4.0 W** (was 3.6). The bookshelves, desk, chair, sconces, apron arches, footlights and overhead rig were re-fitted.
+> - **M2 is built.** The librarian is a hierarchy of rigid paper pieces (no skinning) under `src/puppet/`, posable from a paper-styled panel (press **D**). She is built to match your design sheet **R19** (the file `R15-paper-puppet-design.webp`): a heart-shaped face with brown almond eyes and winged liner, bold arched brows, a rose smile, a chestnut side-parted bob with a gold slide at the audience's left, a high lace-trimmed collar with a cameo brooch, a fitted burgundy waistcoat with four gold buttons, ivory sleeves with brass rivets, pale forearms with white cuffs, a pleated forest-green skirt and brown Mary Janes. **The figure is an hourglass** (bust 0.161, waist 0.119, hips 0.152 metres wide). R19 is a private reference: nothing was traced or embedded, and every shape is hand-authored in code.
+> - **M2 refined after your close-up crops** (arms slimmer, rounded and layered-pleat skirt, a hair rebuild of about forty fine strips that stops at the chin, a wider and smoother waist, a V-hem waistcoat with a broader chest, sharper liner, a smoother nose, hands closer in at rest, and a **stop-motion blink** that replaces the sliding lid). See `ART_DIRECTION.md` §10.2.
+> - **Miniature paper uses a finer grain** (`grainScale`, and no roughness map for tiny pieces), because the stage-scale grain looked like leopard spots on a 15 cm hair strip.
+> - **M2 file layout:** `src/puppet/{spec,curves,make,paintFace,Face,Hair,Costume,buildPuppet,applyPose,Puppet}.ts(x)`, `src/state/puppet.ts` (pose, expression and hand targets), `src/ui/PuppetPanel.tsx` and `puppetPanel.css`.
+
+> **Revision 3, what changed since revision 2.** You answered the first five open questions: **I make all the art in code** (no AI image generation, no asset downloads), the **face style follows R9's family but deliberately different**, the **cadence is Subtle (~24 Hz)**, the **"Pull the Strings" URL and the two videos are dropped**, and the target is **desktop only first**. M1 then went ahead on the assumption that this meant "go". The decisions in §1 (D1–D12) were **not** explicitly approved, so please confirm or change them.
+> **Where the build departs from the first proposal** (all easy to revisit):
+> - **Opening is wider and taller than D4's 1.7 × 1.5:** **3.0 W × 2.05 H** (2.6 at first, widened after your review), with a **set height of 1.5** and a dark fly space above it holding the rig. Wider suits desktop, and the taller opening leaves room for the control bar and strings above the puppet.
+> - **Puppet scale is now ~0.95 m** (was ~0.55 m) so the face and joints read at desktop distances.
+> - **Backdrop is a green-panelled library** (R17/R18): olive damask above a forest-green wainscot, an arched window onto a paper skyline, two bookcases, a desk and a tufted armchair at the sides.
+> - **Paper thickness is exaggerated further** (tissue 1.5 mm, paper 3 mm, card 6 mm, board 12 mm) because edges did not read at the camera distance.
+> - **Grain is generated in code** rather than from ambientCG scans: tileable gradient noise, a shared texture, one bump/roughness clone per piece. (Plain value noise showed its lattice as a mosaic under the bump map, so it was replaced.)
+> - **`postprocessing` is a direct dependency** (exact-pinned), because the R3F wrapper does not re-export `ToneMappingMode`.
+
+Companion documents: `ART_DIRECTION.md` (**authoritative for the look**) · `PROJECT_AUDIT.md` · `REFERENCE_RESEARCH.md` · `ASSET_SOURCES.md` · `CLAUDE_TOOLS_AND_SKILLS.md`.
+
+> **What changed in revision 2.** The first draft of this file assumed a realistic PBR theatre and a modelled 3D character. Your paper-cut directive replaced both. In this revision:
+> - **Kept unchanged:** camera approach (D1), physics approach (D2), the ControlPose principle (D3), stage framing (D4), staged dependencies (D6), repo hygiene (D9), the bar → strings → solver causality.
+> - **Rewritten:** content strategy (D5), backdrop (D7), tooling (D8), the M1 spec (§5), the M2 scope, the risk register and the open questions.
+> - **New:** the paper rendering pipeline (D10), paper-puppet construction (D11) and the handcrafted cadence (D12).
+
+---
+
+## 1. Decisions needed from you
+
+| # | Decision | My recommendation | Why |
+|---|---|---|---|
+| **D1** | Camera | **Perspective, narrow field of view (~20–30°), placed back, framed by a `CameraManager` that fits the proscenium.** Orthographic stays available behind a flag. | Keeps proportions near-constant across screens while preserving real depth, parallax between paper layers, string convergence and believable depth of field. The directive asks for "depth, perspective, parallax". |
+| **D2** | Puppet physics | **Custom position-based (XPBD-style) solver** for the puppet and strings; **Rapier later (M6) for props only.** Confirm with a short spike at M3. | Rapier 0.21's ball-and-socket joint has no cone limits (verified in typings); strings and limits are simpler and more controllable in our own solver. Unchanged by the paper look: the paper pieces just follow the solver's bones. |
+| **D3** | How animation drives the puppet | Animations author a **ControlPose** (bar transform + per-string pulls), never joint angles. Physics resolves the body. | The brief's bar → strings → puppet causality, and it ends "animation fighting physics". |
+| **D4** | Stage framing and rig **(built as 3.0 × 2.05, see rev 4)** | A **tall proscenium with a visible overhead rig space** above the opening. *First proposal: ~1.7 × 1.5 near-square. As built: 3.0 W × 2.05 H, desktop first.* | The control bar and strings must be visible *and* the puppet must read clearly. Matches the toy-theatre references (R2, R5). The near-square shape was meant for portrait phones, which are now out of scope for the first pass. |
+| **D5** | M1 content strategy **(rev 2)** | **Everything is cut, folded or layered paper, built in code from vector outlines**, with **clearly labelled procedural placeholder painting** until real art arrives. Paper/cardboard grain from CC0 scans. **No 3D prop models in the scene.** | The directive forbids "conventional realistic 3D models". Code can build shapes, folds, thickness, shadows and grain, but not charming painted art, so placeholders must be honest and swappable. |
+| **D6** | Dependencies | **Staged install**; **no GSAP**; Rapier at M6, MediaPipe at M8. | "Do not install unnecessary dependencies." The paper pipeline needs nothing beyond `three` (`SVGLoader`, `ExtrudeGeometry`, `KTX2Loader` ship in its `examples/jsm`, to be confirmed after install). |
+| **D7** | Backdrop construction | **Layered toy-theatre flats**: real planes at set depths, each a painted paper cut-out with visible edges, parallax and inter-layer shadows. | Now the *core* of the style (R4, R5, R6) rather than only a backdrop technique. |
+| **D8** | Tooling **(rev 2)** | **Blender is optional** (baking or packing only). **Node scripts in `tools/`** slice layered SVGs into pieces, pack atlases and write the manifest. Blender MCP only if a concrete need appears. | There is no 3D character to model any more; the art pipeline is 2D. Scripts in the repo are reviewable. |
+| **D9** | Repo hygiene | `git init`; `.gitignore` (`reference-repos/`, `references/`, `node_modules/`, `dist/`); Git LFS for raw art (`art-source/`) and large textures; leave `idea.txt` / `lesgo1.txt` where they are. | Unlicensed Peppy and the private reference images must never be committed; large binaries need LFS. |
+| **D10** | **Paper rendering pipeline** *(new)* | **SVG outline → `Shape` → thin `ExtrudeGeometry`** (separate face and edge materials), **one shared paper material** (extends `MeshStandardMaterial` so lights and shadows still work) with painted colour, paper-grain detail, edge tint, backlit translucency and seeded imperfection. **Soft shadows between layers.** Painted textures live in **shared atlases**. | Gives true cut edges and thickness, exact shadows and no alpha-sorting problems. This is the single most important technical bet, so it gets its own spike (S0) before the set is built. |
+| **D11** | **Paper puppet construction** *(new)* | A **hierarchy of rigid pieces** (no skinning), a **stacked head** with parallax and face-plate swapping for expressions, **brass-fastener joints**, **hinged skirt panels**, swappable **hand poses**, **layered cut-paper hair**. | Matches R9, R10 and R13 (faces are plates, gowns are panelled, joints are pins), and satisfies "must not look like a game character with paper textures". |
+| **D12** | **Handcrafted cadence** *(new)* | A setting that quantises how often **paper pieces** update: **Smooth / Subtle ≈24 Hz (default, with slight timing irregularity) / Stop-motion ≈12 Hz.** Physics, input and camera stay smooth. `prefers-reduced-motion` forces Smooth. | The directive asks for "slightly stepped handcrafted movement"; GRUFF is physical stop-motion. A switch lets you tune the feel instead of guessing. |
+
+And two **requests**: (a) the correct address of "Puppet – Pull the Strings" (`puppet.kamilolczyk.com` does not exist), and (b) **who produces the painted art** (faces, scenery, book spines). The second is now the project's critical path (`ART_DIRECTION.md` §6).
+
+---
+
+## 2. Proposed technology stack
+
+| Layer | Choice | Notes |
+|---|---|---|
+| Build / language | Vite 8, TypeScript (strict), React 19 | If TypeScript 7 causes tooling friction, pin 5.x |
+| 3D | three 0.187, R3F 9.8, drei 10.7 | Peer range `react >=19 <19.4` |
+| Paper | `SVGLoader` + `ExtrudeGeometry` + a custom paper material | Inside `three`; no extra package |
+| App state | Zustand | UI state only; **never per-frame data** |
+| Post | `@react-three/postprocessing` | Light depth of field, vignette, bloom only on backlit paper and footlights |
+| Physics | custom solver (M3); Rapier (M6) | See D2 |
+| Hand tracking | MediaPipe Tasks Vision (M8) | Self-hosted model + WASM, pinned |
+| Assets | SVG sources, KTX2/WebP texture atlases, JSON manifest | Optimised by Node scripts and `@gltf-transform/cli` |
+| Tests | Playwright; Vitest for pure TS (solver, director, cadence) | |
+| Not used | GSAP, Redux, a generic physics engine for the puppet, AI image or 3D generators | |
+
+---
+
+## 3. Source layout
+
+Only the folders needed *now* are created at M1. Later folders appear with their milestone, so nothing is implemented prematurely.
+
+```
+src/
+  main.tsx
+  app/            shell, providers, error boundary, paper-styled loading screen   (M1)
+  ui/             DOM overlay, paper-styled (minimal at M1; grows at M4/M7/M9)    (M1)
+  state/          zustand stores: quality tier, cadence, UI, lighting master      (M1)
+  engine/         fixed-step loop, clock, disposal registry, quality tiers        (M1)
+  scene/          TheatreCanvas, SceneManager, typed scene configs                (M1)
+  paper/          PaperPiece, PaperMaterial, SVG→shape→extrusion builders,
+                  fold/pleat builder, fringe builder, layer/depth registry,
+                  seeded imperfection                                             (M1)
+  art/            painting sources: procedural placeholders now, authored
+                  atlases later, behind one `PaintSource` interface               (M1)
+  theatre/        TheatreStage, Proscenium, CurtainSystem, LibraryBackdrop,
+                  Bookshelf, StageFurniture, Footlights, StageLighting,
+                  CameraManager, Atmosphere                                       (M1)
+  assets/         typed asset registry, loaders, manifest types                   (M1)
+  puppet/         paper-piece hierarchy, head stack, face plates, expression,
+                  hair, skirt panels, hands                                       (M2)
+  rig/            mechanical rig data: joints, limits, masses, attach points,
+                  control bar                                                     (M3)
+  physics/        XPBD solver and constraints — pure TS                           (M3)
+  strings/        string model + ribbon renderer                                  (M3)
+  input/          pointer, keyboard, later hand tracking                          (M4)
+  interaction/    hit proxies, grab/drag logic                                    (M4)
+  animation/      control-pose clips and blending; cadence quantiser              (M5)
+  props/          paper-prop registry, colliders, behaviours                      (M6)
+  performance/    Director, timeline, cues                                        (M7)
+public/assets/    optimised atlases + manifest.json
+art-source/       layered SVG / paint sources, kept under Git LFS
+tools/            Node scripts: slice SVG, pack atlas, write manifest
+docs/             these reports
+```
+
+**Dependency rules (enforced by lint):**
+- `physics/`, `rig/`, `animation/`, `performance/`, `engine/` are **plain TypeScript** with no React; at most they use three's *math classes*, never scene objects.
+- React/R3F components live in `theatre/`, `puppet/`, `strings/`, `scene/`, `paper/`.
+- `state/` holds UI/session state only; per-frame values live in typed arrays/refs and are read inside `useFrame`.
+- Data flows one way: **input / director / animation → ControlPose → bar → strings → solver → cadence quantiser → paper pieces → renderer.**
+
+---
+
+## 4. Runtime architecture (end state)
+
+```
+ Pointer / touch / keyboard / hand-tracking ─┐
+ Performance Director (timeline, cues) ──────┼─► ControlPose { bar transform, per-string pull offsets }
+ Animation clips (idle, wave, bow, walk …) ──┘                │
+                                                              ▼
+                                       Control bar (real-wood look; spring-follows the target)
+                                                              │ anchors move
+                                                              ▼
+                                   String model (rest lengths, slack/taut, attach points)
+                                                              │ constraints
+                                                              ▼
+                              Puppet solver — fixed 120 Hz XPBD, joint cones/hinges, masses
+                                                              │ smooth pose
+                                                              ▼
+                       Cadence quantiser (D12): samples the pose at ~24 Hz (or 12 / every frame)
+                                                              │ stepped pose
+                                                              ▼
+        Paper pieces: rigid parts follow bones · head stack parallax · face-plate swap ·
+        hinged skirt panels · hair strips swaying as secondary motion ──► R3F renderer
+        String ribbons (sag from slack; puppet-end follows the same cadence) ────────┘
+```
+
+Five brief separations map cleanly:
+1. **Intended movement** → ControlPose producers (input, director, clips)
+2. **Mechanical constraints** → `rig/` data + constraint set
+3. **Physics response** → `physics/` solver
+4. **Secondary movement** → solver damping, hair and skirt swing, expression energy
+5. **Rendering** → `puppet/`, `strings/`, `theatre/`, `paper/`
+
+The same `ControlPose` interface serves manual play, scripted performances and hand tracking, so there is **one** puppet implementation, as the brief requires.
+
+**Open design point for S2:** under direct control, a stepped puppet may feel laggy even though the bar is smooth. The cadence trial in S2 will decide whether the quantiser relaxes during dragging.
+
+---
+
+## 5. M1 specification — the empty antique library theatre, in paper
+
+*(This stands in for the missing "T001" spec.)* The composition target is **R2** (burgundy swag curtains, arched window, two bookshelves, desk, armchair, spot beams); the *construction* targets are **R4, R5 and R6** (layered cut paper, toy theatre, depth planes); the *lighting* target is **R1**.
+
+### 5.1 In scope / out of scope
+**In:** a paper-cut proscenium, folded-paper curtains and valance, stage floor, layered library backdrop, central window, two bookshelves, furniture and props, footlights, overhead rig *hardware* (static beam, pulleys, rails), lighting, atmosphere, camera, responsive rendering, quality tiers, **the paper material system**, and a minimal paper-styled loading and fallback screen.
+**Out (per the brief):** librarian, puppet, strings, control bar, physics, animation controls, performance timeline.
+
+### 5.2 Depth layers (from the directive)
+Back wall · window · painted background scenery · bookshelves · furniture · (puppet) · foreground props · curtains · stage frame. M1 builds eight of these nine and leaves a clear space for the ninth. Each is a distinct layer or group of layers at its own depth, so parallax and occlusion are real.
+
+### 5.3 Components
+
+| Component | Responsibility |
+|---|---|
+| **TheatreCanvas** | R3F `Canvas` wrapper: renderer settings (dpr clamp, tone mapping, shadow type), error boundary, WebGL-failure fallback, context-loss/restore handling, quality-tier provider |
+| **SceneManager** | Mounts a typed `SceneConfig`; preloads assets with progress; guarantees disposal on unmount |
+| **PaperKit** (`paper/`) | `PaperPiece` (outline + thickness + paint + depth slot → mesh), `PaperMaterial` (shared; grain, edge tint, translucency, seeded wobble), fold and pleat builder, fringe builder, **layer/depth registry** that assigns z so pieces never fight |
+| **PaintSource** (`art/`) | One interface for painted surfaces. M1 implementation: **procedural painters** (hand-wobbled flat colour, brush-like variation, printed patterns, seeded). Authored art swaps in later with no change to callers. **Every placeholder is flagged in the manifest.** |
+| **TheatreStage** | Stacked-cardstock proscenium with gilt-paper ornament, floor, wings, flies, apron; exports `StageBounds` including the **clear centre zone** used later by camera, lighting and the puppet |
+| **CurtainSystem** | Left/right **folded-paper curtains** (accordion pleats with crisp creases and a tonal paint ramp), valance with a cut scalloped edge and paper fringe, tie-backs; `openAmount` 0–1 set imperatively (no React re-render); subtle stepped sway |
+| **LibraryBackdrop** | Layered flats at set depths: far painted wall, panelling, **arched window with backlit translucent paper** and a cooler moon glow, framed paintings, wall sconces |
+| **Bookshelf** | Configurable (width, shelf count, seed): **cardboard carcass** built from layered planks, instanced **paper book spines** from a painted atlas with varied size, tone and wear, a few hero books |
+| **StageFurniture** | Cardboard desk, chair and dressing props (lamp, globe, quill, papers) from the scene config, using the same `PropDefinition` type M6 will extend |
+| **StageLighting** | Key spot, hemispheric/ambient fill, side rims, top wash, footlights, window light, desk practical; master dimmer; a named-cue interface stubbed for M7 |
+| **CameraManager** | Fit-to-proscenium for any aspect, subtle parallax from pointer/gyro, reduced-motion fallback, named shots |
+| *(extra)* **Atmosphere** | Soft light-cone shafts, dust motes, vignette, DOF, restrained bloom |
+
+### 5.4 Proposed stage dimensions
+Units are metres *at miniature scale*. **As built (rev 3)** the puppet is ~0.95 m tall. The authoritative numbers live in `src/theatre/stageConfig.ts`; this table records them.
+
+| Item | As built | First proposal |
+|---|---|---|
+| Proscenium opening | **3.0 W × 2.05 H** | ~1.7 W × ~1.5 H |
+| Painted set height | **1.5** (cornice at 1.425–1.5) | n/a |
+| Stage depth (apron z = 0.3 to back wall z = −1.3) | **1.6** | ~1.2 |
+| Clear centre zone | **1.2 W × 1.2 H**, free of dressing (shelves, desk and chair sit at x ≈ ±0.95) | ~1.0 W × ~1.1 H |
+| Overhead rig space above the opening | **dark fly space with a beam, rail, two pulleys and rope** at y 1.56–1.81 | ~0.6 |
+| Backdrop flats | sky (z −1.5), skyline ×3, back wall, shelves, furniture, curtains, valance, proscenium stack | 3–4 major layers |
+| Stacked ornament within a layer | pieces offset by ~2–4 mm so edges and shadows read | same |
+| Paper thicknesses (exaggerated so edges read) | tissue 1.5 mm · paper 3 mm · cardstock 6 mm · cardboard 12 mm | 0.3 / 0.6 / 1.5 / 3 mm |
+| Camera | FOV 28°, fit box 4.0 W × (−0.32 … 2.6) H at the proscenium plane; near/far kept tight (`dist − 2.4` … `dist + 3.6`) | FOV ~24° |
+
+*Back-of-envelope depth check, to be confirmed in S0:* with a 24-bit depth buffer, near = 3 and the stage at d ≈ 4, depth resolution is about d² / (near · 2²⁴) ≈ 0.0003 mm, comfortably finer than a 1 mm layer separation. So z-fighting should be avoidable without logarithmic depth, provided near/far stay tight.
+
+### 5.5 Lighting and look *(proposed)*
+- **Key:** warm tungsten spot (~2800–3200 K look), wide penumbra, shadow-casting; 2048 map on desktop, 1024 on mobile.
+- **Fill:** very low, deep **aubergine-charcoal** (R1's cool shadows, desaturated), from an environment made of light-former panels in code. An HDRI is optional and low-intensity.
+- **Rims/side:** two narrow desaturated spots so future strings catch a thread of light.
+- **Footlights:** warm emissive paper-and-gilt lamps plus a small number of real lights (do not use a light per bulb).
+- **Window and practicals:** backlit translucent paper with a cooler moon glow for warm/cool contrast; paper lanterns or sconces as small warm pools.
+- **Shadows between layers:** the main depth cue. Real soft shadow maps from the key light, with tuned bias for thin geometry; where that is too costly, a baked or blurred **contact-shadow** fallback. **Decision in S0.**
+- **Post:** subtle depth of field focused on the stage centre, vignette, bloom at a high threshold (backlit paper and footlights only). **No fog soup, no heavy glow, no filter that fights the handmade look.**
+- **Tone mapping:** evaluate AgX vs a neutral/ACES curve against the warm key before fixing.
+
+### 5.6 Materials *(proposed paper analogues of the brief's materials)*
+
+| Brief material | Paper-cut rendering |
+|---|---|
+| Walnut | Walnut-brown painted cardstock with printed or painted grain; pale core on the cut edge |
+| Brass / gold | **Gold-foil paper**: the one deliberately glossy material (low roughness, high metalness with a small environment reflection) |
+| Burgundy velvet | **Folded painted burgundy paper**; pleats with crisp creases; gilt paper fringe |
+| Leather | Glossy painted paper (compare R11's glossy lapels) |
+| Plaster / painted wall | Painted watercolour-style paper with soft tonal variation |
+| Window glass | Translucent backlit paper with a warm/cool glow |
+| Cardboard furniture | Corrugated or smooth cardboard with a visible flute edge |
+
+Rules: roughness high (~0.85–0.95) except foil; subtle grain and edge detail everywhere; seeded imperfection; **restraint**, as the directive says.
+
+### 5.7 Mobile and quality tiers
+| Tier | Behaviour |
+|---|---|
+| Low (phones, weak GPUs) | dpr cap 1.5, no DOF, far layers use baked contact shadows instead of shadow maps, 1024 shadow map and textures, fewer motes, simplified curtain geometry |
+| Medium | dpr cap 2, light DOF |
+| High | full effects |
+Auto-selected by a runtime frame-time monitor plus device heuristics, user-overridable.
+
+### 5.8 Acceptance criteria (M1)
+**Visual**
+- All fifteen composition items in the brief's §5 are present, in paper form; the centre is clear; **no puppet, strings, bar, physics or animation controls**.
+- **It reads as physical paper:** at close zoom, cut edges show thickness and a pale core, surfaces show grain, and pleats are creased, not smooth.
+- Moving the camera by a few degrees shows **parallax between at least eight distinct depth layers**, and layers cast soft shadows on each other.
+- No flat-colour rectangle stands in for artwork; every procedural placeholder is **flagged in the manifest** and drawn with visible hand-made character.
+- At 1440×900, 768×1024 and 390×844 the composition is deliberate (not just scaled), with the opening readable and the curtains and valance visible.
+- **No reference image is used as a texture**, and nothing is traced from the references.
+
+**Technical**
+- `npm run build`, type-check and lint pass with zero warnings; no console errors in the browser.
+- **No z-fighting at any supported viewport or at the extremes of the parallax range.**
+- Mounting/unmounting the scene 10× returns `renderer.info.memory` (geometries/textures) to baseline.
+- WebGL context loss and restore recovers without a reload; a WebGL-unavailable fallback is shown.
+- No React re-render per frame (verified with a render counter).
+- The number of distinct materials is small (a handful), with pieces sharing atlases.
+
+**Performance** *(targets, to be measured on real hardware; headless test browsers use software rendering and are not representative)*
+- ≥60 fps on a mid-range desktop GPU; ≥30 fps on a mid-range phone on the Low tier.
+- First-load transfer and GPU texture memory within the budgets in `ASSET_SOURCES.md` §9.
+
+**Accessibility**
+- `prefers-reduced-motion` disables parallax, sway and stepped cadence; the canvas has an accessible name; any controls are keyboard-operable; nothing depends on hover.
+
+**Tests (Playwright)**: loads clean; non-blank canvas pixels; screenshots at the three viewports; resize; context-loss simulation.
+
+### 5.9 Work packages (order)
+1. Scaffold, lint, strict TS, CI-style scripts, `git init` + ignores *(needs approval)*
+2. `TheatreCanvas` baseline (renderer, tone mapping, fallback, context loss)
+3. `CameraManager` + dummy bounds to test responsive fit
+4. **S0 paper spike:** one extruded, painted piece with the shared paper material, stacked at several depths; judge edge look, grain, shadows, z precision and cost **with you** before building more
+5. `StageLighting` + key-light tuning *(lighting is established early, because everything else is judged by it)*
+6. `PaperKit` hardened from S0; `PaintSource` procedural placeholders
+7. `TheatreStage` + proscenium + floor
+8. `CurtainSystem` + valance
+9. `LibraryBackdrop` flats + backlit window
+10. `Bookshelf` ×2 with instanced paper books
+11. `StageFurniture` and props
+12. `Atmosphere` (motes, shafts, DOF, vignette)
+13. Quality tiers, performance pass, disposal checks
+14. Playwright suite, then a visual review with you
+
+---
+
+## 6. Roadmap M0 → M9
+
+Sizes are *relative* effort (S/M/L/XL), not time estimates.
+
+| Milestone | Scope | Exit criteria | Main risk | Size |
+|---|---|---|---|---|
+| **M0** Research & audit | These six reports | You approve D1–D12 and decide who makes the art | — | S *(this)* |
+| **M1** Empty paper theatre | §5 above, starting with spike **S0** | §5.8 passes; you approve the look | Reaching "photographed paper miniature, not a Three.js sample" with procedural placeholders | **L** |
+| **M2** Paper librarian | **Face-first spike (S1)** → head stack and face-plate swapping → hair layers → body pieces, joint discs, fasteners → hinged skirt → hand poses → assemble in the set, posable from a debug panel | Reads as a hand-built female paper marionette from the main camera; head turns show parallax; six expressions work; **no skinning** | **Highest risk:** the painted face and hair art, and the head turning past ±30° | **XL** |
+| **M3** Mechanical rig (**built**) | Joint data, attach points, control bar, solver, string ribbons; **spike S2 (solver vs Rapier, plus a cadence trial)** first | Puppet hangs, swings, settles; limits hold; paper pieces never separate or expose gaps; frame-rate independent | Solver tuning; gaps between paper pieces under bending | **L** |
+| **M4** Basic control (**built**) | Pointer, touch, keyboard; bar drag/tilt; string handles; paper-styled controls | Reliable on desktop and phone; no hover dependence | Touch gesture ergonomics | M |
+| **M5** Animation + cadence (**built**) | Idle, head turn, wave, bow, walk, sit, reach as control poses; blending; **the cadence setting (D12)** | A walk reads as a *marionette* walk; the stepped feel is handcrafted, not laggy | Walk feel; cadence versus responsiveness | L |
+| **M6** Interactive objects | Paper-prop system, select/drag/place, grab/release; **Rapier for props** | Librarian can pick up and put down a book | Hand-prop coupling | L |
+| **M7** Performances | Director (sequential + parallel), lighting/sound cues, pause/resume/speed; the "Welcomes a Visitor" show | Same puppet runs scripted and manual | Authoring ergonomics | M |
+| **M8** Hand tracking | MediaPipe, calibration, pinch grab, hand→bar mapping | Optional; app unaffected without camera | Latency and jitter | M |
+| **M9** Polish | Visual refinement, paper-UI polish, responsive, optimisation, accessibility, test suite | Budgets and a11y criteria met | Scope creep | M |
+
+**Spikes** (timeboxed, throw-away): **S0** the paper rendering pipeline (start of M1) · **S1** face-first librarian quality (start of M2) · **S2** custom solver vs Rapier, plus a cadence trial (start of M3) · **S3** phone performance baseline using the M1 scene.
+
+**Where the paper UI lives.** Minimal paper-styled loading, fallback and control chrome at M1; interaction controls at M4; performance controls at M7; polish at M9. Fonts need a licence check first (`ASSET_SOURCES.md` §5).
+
+---
+
+## 7. Risk register
+
+| # | Risk | Likelihood | Impact | Mitigation |
+|---|---|---|---|---|
+| R1 | **Painted face and hair art falls short of "expensive handcrafted"** (the new top risk) | High | High | S1 spike; decide the art route early (`ASSET_SOURCES.md` §6); commission a face sheet if code-painted faces fail; do not build the body until the face passes |
+| R2 | **Procedural placeholders read as "programmer art"** and make the set look generic | Medium–High | High | Lighting and shadows first; real paper grain; hand-wobble and edge imperfection; flag and replace placeholders in priority order; review early with you |
+| R3 | **Inter-layer shadows on thin geometry misbehave** (acne, peter-panning, cost) | Medium | High | S0 spike; tuned bias, contact-shadow fallback, bake static layers; per-tier shadow policy |
+| R4 | **Texture memory** from many painted layers exceeds mobile limits | Medium | High | Shared atlases, KTX2, per-tier texture size, budget in MB not triangles (`ASSET_SOURCES.md` §9); S3 baseline |
+| R5 | **Z-fighting or flicker between stacked layers** | Low–Medium | Medium | Layer registry assigns depth; tight near/far; confirmed by the depth calculation and S0 |
+| R6 | **Head turns break the paper illusion** past about ±30°, or pieces gap during bending | Medium | High | Stacked head with face-plate swap; overlapping joint discs and brass fasteners; test extreme poses in M2/M3 |
+| R7 | **Stepped motion feels laggy or annoying** | Medium | Medium | Three modes, subtle default, relax while dragging, reduced-motion override; S2 trial |
+| R8 | String aliasing/shimmer on low-density screens | Medium | Medium | Ribbon width floor, alpha edge, MSAA, tested at several DPRs |
+| R9 | Mobile performance (shadows, DOF, WASM) | Medium | High | Quality tiers; S3 baseline; instancing; compressed textures |
+| R10 | Walk and sit look unnatural | Medium | Medium | Author as bar/knee-string moves; hinged skirt hides legs; tune masses; allow iteration time |
+| R11 | **Resembling GRUFF or another creator's work too closely** | Low | High | Technique only; our own character, costume and set designs; never trace or embed references (`ART_DIRECTION.md` §8) |
+| R12 | Toolchain surprises (TS 7, Vite 8) | Low–Med | Low | Pin versions; fall back to TS 5.x |
+| R13 | Licence mistakes (fonts, scans, fills) | Low | High | Manifest per asset; no unlicensed code (Peppy is study-only); verify each font's licence file |
+| R14 | Unverified reference ("Pull the Strings") shaped assumptions | — | Low | Not relied upon; awaiting a working link |
+
+---
+
+## 8. Open questions for you
+
+> **Approved:** all of D1–D12 with my recommended answers (rev 4).
+> **Answered so far:** 1 (**I make the art, in code**) · 2 (**R9's family, deliberately different**; also see R19) · 4 (**Subtle, ~24 Hz**) · 5 and 7 (**dropped**) · 8 (**desktop only first**) · 10 (**no downloads, grain is procedural**).
+> **Still open:** 3, 6, 9 (now moot for the first pass), 12–15. (11, the staged install and `git init`, is approved; nothing is committed.)
+
+**Art (these gate the schedule)**
+1. **Who makes the painted art** (faces, hair, scenery, book spines): you, an illustrator, or me with procedural placeholders you review? (`ASSET_SOURCES.md` §6)
+2. **Which one reference image is closest to the librarian's face style you want?** I suspect R13 or R7, but I don't want to guess.
+3. **Do you want to physically cut, paint or scan real paper** for textures or pieces? It would be the most authentic input possible.
+4. **Cadence default:** Subtle (~24 Hz) as proposed, or a stronger stop-motion feel (~12 Hz)?
+5. **Links to the two named videos** ("How Paper Puppets TALK", "Making detailed paper faces"), or a short recording.
+
+**Decisions**
+6. **D1–D12:** approve, or tell me which to change.
+7. **The correct "Puppet – Pull the Strings" URL** (or a description of what you liked).
+8. **Minimum target devices** (for example "iPhone 12 and mid-range Android", or "desktop only first")? This calibrates the budgets.
+9. **Portrait phones:** keep the whole near-square proscenium visible (smaller stage), or crop the side pillars for a larger stage? I recommend keeping the whole opening.
+
+**Practical**
+10. **Approve the starter CC0 download set:** ambientCG paper and cardboard materials only (about six sets at 1K, a few MB each), each logged in the manifest.
+11. **Approve the staged dependency install** for M1 (`CLAUDE_TOOLS_AND_SKILLS.md` §1), plus `git init`.
+12. **Blender:** it is now optional. Install it anyway, or skip? Skip the Blender MCP unless a need appears?
+13. **Skills:** copy the ~20 "core" skills into this project's `.claude/skills/` and ignore the game-specific ones, or leave the 45 global ones as they are?
+14. **Audio** for M7: procedural/synth, recorded CC0, or none?
+15. **Rename** the reference images to descriptive names (R1–R13), or leave them as they are?

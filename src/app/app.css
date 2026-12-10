@@ -1,0 +1,35 @@
+.stage-root {
+  position: fixed;
+  inset: 0;
+  background: #0b0709;
+}
+
+/* Paper-styled notices: a taped slip of card, not a glassy panel. */
+.paper-note {
+  position: fixed;
+  left: 50%;
+  top: 1.25rem;
+  transform: translateX(-50%) rotate(-0.6deg);
+  max-width: 28rem;
+  padding: 0.7rem 1.2rem;
+  color: #3a2418;
+  background: #e8dcc3;
+  font: 600 0.95rem/1.35 Georgia, 'Times New Roman', serif;
+  box-shadow: 0 2px 0 #c9b48b, 0 8px 18px rgba(0, 0, 0, 0.45);
+}
+
+.paper-note--center {
+  top: 50%;
+  transform: translate(-50%, -50%) rotate(-0.6deg);
+  text-align: center;
+}
+
+.paper-note h1 {
+  margin: 0 0 0.4rem;
+  font-size: 1.25rem;
+}
+
+.paper-note p {
+  margin: 0;
+  font-weight: 400;
+}

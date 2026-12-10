@@ -1,0 +1,36 @@
+import { useMemo } from 'react'
+import { TheatreCanvas } from '../scene/TheatreCanvas'
+import { TheatreScene } from '../scene/TheatreScene'
+import { PlayControls } from '../ui/PlayControls'
+import { PuppetPanel } from '../ui/PuppetPanel'
+import './app.css'
+
+function webglAvailable(): boolean {
+  try {
+    const c = document.createElement('canvas')
+    return !!(c.getContext('webgl2') || c.getContext('webgl'))
+  } catch {
+    return false
+  }
+}
+
+export function App() {
+  const ok = useMemo(webglAvailable, [])
+  if (!ok) {
+    return (
+      <div className="paper-note paper-note--center">
+        <h1>The stage needs WebGL</h1>
+        <p>This theatre is built in 3D. Please try a current desktop browser with hardware acceleration switched on.</p>
+      </div>
+    )
+  }
+  return (
+    <div className="stage-root">
+      <TheatreCanvas>
+        <TheatreScene />
+      </TheatreCanvas>
+      <PlayControls />
+      <PuppetPanel />
+    </div>
+  )
+}

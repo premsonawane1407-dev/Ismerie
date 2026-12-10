@@ -1,0 +1,25 @@
+# dependencies and build output
+node_modules/
+dist/
+
+# third-party study material: unlicensed or private, never committed
+reference-repos/
+references/
+
+# editor and OS
+.vscode/
+.DS_Store
+Thumbs.db
+*.log
+
+# local Claude settings
+.claude/settings.local.json
+
+# private briefs and notes used as reference: never committed
+idea.txt
+lesgo1.txt
+character appearance.txt
+
+# write-ups that analyse the private reference material
+docs/REFERENCE_RESEARCH.md
+docs/PROJECT_AUDIT.md

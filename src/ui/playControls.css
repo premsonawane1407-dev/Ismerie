@@ -1,0 +1,139 @@
+/* The puppeteer's slip of card: same paper as the posing panel, at the bottom right. */
+.pc-dock {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+  color: #3a2418;
+  font: 400 0.8rem/1.35 Georgia, 'Times New Roman', serif;
+  user-select: none;
+}
+
+.pc-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.55rem;
+  background: #e8dcc3;
+  box-shadow: 0 2px 0 #c9b48b, 0 6px 14px rgba(0, 0, 0, 0.45);
+  transform: rotate(0.5deg);
+}
+
+.pc-hint {
+  font-style: italic;
+  color: #6a4a2e;
+  padding-right: 0.3rem;
+}
+
+.pc-row button {
+  min-height: 2rem;
+  padding: 0.2rem 0.8rem;
+  font: 600 0.8rem Georgia, 'Times New Roman', serif;
+  color: #3a2418;
+  background: #f4ecd9;
+  border: 1px solid #b59d72;
+  cursor: pointer;
+}
+
+.pc-row button[aria-expanded='true'] {
+  background: #6a2a34;
+  border-color: #4a1b25;
+  color: #f4ecd9;
+}
+
+.pc-help {
+  width: 21rem;
+  max-width: calc(100vw - 2rem);
+  padding: 0.6rem 0.9rem 0.7rem;
+  background: #e8dcc3;
+  box-shadow: 0 2px 0 #c9b48b, 0 10px 22px rgba(0, 0, 0, 0.55);
+  transform: rotate(-0.3deg);
+}
+
+.pc-help h3 {
+  margin: 0.2rem 0 0.25rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #7a5a3a;
+}
+
+.pc-help ul {
+  margin: 0 0 0.5rem;
+  padding-left: 1.1rem;
+}
+
+.pc-help li {
+  margin: 0.15rem 0;
+}
+
+.pc-help kbd {
+  display: inline-block;
+  min-width: 1.15rem;
+  padding: 0 0.25rem;
+  text-align: center;
+  font: 600 0.72rem Georgia, serif;
+  background: #f4ecd9;
+  border: 1px solid #b59d72;
+  border-bottom-width: 2px;
+}
+
+.pc-row button[aria-expanded='true'],
+.pc-moves button[aria-pressed='true'] {
+  background: #6a2a34;
+  border-color: #4a1b25;
+  color: #f4ecd9;
+}
+
+.pc-moves {
+  width: 21rem;
+  max-width: calc(100vw - 2rem);
+  padding: 0.6rem 0.9rem 0.7rem;
+  background: #e8dcc3;
+  box-shadow: 0 2px 0 #c9b48b, 0 10px 22px rgba(0, 0, 0, 0.55);
+  transform: rotate(0.3deg);
+}
+
+.pc-moves h3 {
+  margin: 0.2rem 0 0.35rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #7a5a3a;
+}
+
+.pc-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.35rem;
+  margin-bottom: 0.6rem;
+}
+
+.pc-seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.35rem;
+}
+
+.pc-moves button {
+  min-height: 2rem;
+  padding: 0.2rem 0.3rem;
+  font: 600 0.78rem Georgia, 'Times New Roman', serif;
+  color: #3a2418;
+  background: #f4ecd9;
+  border: 1px solid #b59d72;
+  cursor: pointer;
+}
+
+.pc-moves .pc-stop {
+  font-style: italic;
+}
+
+.pc-note {
+  margin: 0.45rem 0 0;
+  font-style: italic;
+  color: #6a4a2e;
+}

@@ -1,0 +1,39 @@
+import { Atmosphere } from '../theatre/Atmosphere'
+import { Bookshelf } from '../theatre/Bookshelf'
+import { CameraManager } from '../theatre/CameraManager'
+import { CurtainSystem } from '../theatre/CurtainSystem'
+import { LibraryBackdrop } from '../theatre/LibraryBackdrop'
+import { Puppet } from '../puppet/Puppet'
+import { KeyboardInput } from '../input/KeyboardInput'
+import { PuppeteerInput } from '../interaction/PuppeteerInput'
+import { MarionetteRig } from '../strings/MarionetteRig'
+import { OverheadRig } from '../theatre/OverheadRig'
+import { Apron, CaseFrames, Proscenium } from '../theatre/Proscenium'
+import { StageFurniture } from '../theatre/StageFurniture'
+import { StageLighting } from '../theatre/StageLighting'
+import { TheatreStage } from '../theatre/TheatreStage'
+
+/** The antique library theatre with the librarian hanging on her strings (milestones M1 to M3). */
+export function TheatreScene() {
+  return (
+    <>
+      <CameraManager />
+      <StageLighting />
+      <TheatreStage />
+      <LibraryBackdrop />
+      <Bookshelf x={-1.1} seed={1} />
+      <Bookshelf x={1.1} seed={2} />
+      <StageFurniture />
+      <MarionetteRig />
+      <PuppeteerInput />
+      <KeyboardInput />
+      <Puppet />
+      <OverheadRig />
+      <CurtainSystem />
+      <Proscenium />
+      <Apron />
+      <CaseFrames />
+      <Atmosphere />
+    </>
+  )
+}
