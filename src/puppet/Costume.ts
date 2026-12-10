@@ -221,21 +221,21 @@ function buildLeg(pelvis: Group, side: -1 | 1): LegRig {
   hip.rotation.order = 'ZXY'
   pelvis.add(hip)
   cut(hip, { name: 'thigh', outline: [[-0.021, 0], [0.021, 0], [0.018, -DIM.thigh], [-0.018, -DIM.thigh]], paper: stocking(270 + side), t: 0.003, wob: 0.0006, seed: 270 + side })
-  // The skirt's cloth over the thigh. It is glued to the leg, so when the knee comes up it comes up too and the thigh is never
-  // bare; at rest it hides behind the skirt. Two overlapping strips, with a hem just below the knee.
-  for (let k = 0; k < 2; k++) {
-    const x0 = k === 0 ? -0.036 : -0.004
-    const x1 = k === 0 ? 0.004 : 0.036
-    const hem = -(DIM.thigh + 0.03)
-    const drop = (x: number) => 0.005 * (1 - Math.pow(x / 0.036, 2))
+
+  // A skin-tight sleeve of the skirt's cloth over the thigh: it hugs the leg's own outline (a hair wider, ending in a rounded hem
+  // just above the knee) and is glued to the leg, so it comes up with the knee and the thigh is never bare. At rest it hides
+  // behind the skirt.
+  {
+    const e = 0.0028
+    const yHem = -DIM.thigh + 0.006
     cut(hip, {
-      name: 'thigh-cloth',
-      outline: [[x0, 0.012], [x1, 0.012], [x1 * 1.08, hem + 0.01], [x1 * 1.04, hem - drop(x1)], [(x0 + x1) / 2, hem - drop((x0 + x1) / 2)], [x0 * 1.04, hem - drop(x0)], [x0 * 1.08, hem + 0.01]],
-      paper: pleatPaper(60 + k + (side > 0 ? 2 : 0)),
-      z: 0.0034 + k * 0.0005,
+      name: 'thigh-sleeve',
+      outline: [[-0.021 - e, 0.01], [0.021 + e, 0.01], [0.018 + e, yHem + 0.008], [0.012, yHem + 0.0015], [0, yHem - 0.001], [-0.012, yHem + 0.0015], [-0.018 - e, yHem + 0.008]],
+      paper: pleatPaper(60 + (side > 0 ? 1 : 0)),
+      z: 0.0034,
       t: 0.002,
-      wob: 0.0003,
-      seed: 350 + k + (side > 0 ? 2 : 0),
+      wob: 0.0002,
+      seed: 350 + (side > 0 ? 1 : 0),
     })
   }
 
@@ -284,7 +284,7 @@ const pleatPaper = (idx: number, shade = '#ffffff') => ({ color: shade, map: cac
 function buildSkirt(pelvis: Group): Group[] {
   const L = DIM.skirtLen
   // An under-layer of plain green card, so not a hair of the wall shows through the gaps between the pleats.
-  // Nothing in the skirt is ever dark or hollow: wherever the front lifts, what shows is more of the same green cloth.
+  // Under a lifted hem what shows is more of the same green cloth, never a dark hollow.
   const outline: Pt[] = []
   for (let j = 0; j <= 8; j++) {
     const v = j / 8

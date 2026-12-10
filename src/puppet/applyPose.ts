@@ -2,12 +2,8 @@ import type { ArmRig, LegRig } from './Costume'
 import type { PuppetRig } from './buildPuppet'
 import { DIM, HAND_POSES, type HandPose, type Pose } from './spec'
 
-/**
- * How much each skirt panel, counting from the leg's own side, follows that leg. The whole front over a leg rides up with its
- * knee, and the cloth eases off toward the far side, so neighbours never differ by much and no slit opens between them.
- */
-const LIFT_FOLLOW = [1, 1, 0.85, 0.25, 0.04]
-const SPREAD_FOLLOW = [1, 0.7, 0.3, 0.06, 0]
+/** Fraction of a leg's motion that each skirt panel follows (outer panels most, the centre least). */
+const PANEL_FOLLOW = [1, 0.95, 0.9, 0.95, 1]
 
 function arm(a: ArmRig, s: -1 | 1, raise: number, fwd: number, elbow: number) {
   // outward is -x on the audience's left arm and +x on the right; forward is +z
@@ -42,11 +38,11 @@ export function applyPose(rig: PuppetRig, p: Pose) {
 
 /** Skirt panels follow the legs: they swing out with a spread and swing forward with a lifted knee. */
 export function swingPanels(rig: PuppetRig, p: Pick<Pose, 'legLLift' | 'legRLift' | 'legLSpread' | 'legRSpread'>) {
-  const last = rig.panels.length - 1
   rig.panels.forEach((panel, i) => {
-    const j = last - i // the same panel counted from the other side
-    const lift = Math.max(p.legLLift * LIFT_FOLLOW[i], p.legRLift * LIFT_FOLLOW[j])
-    const out = (spread: number, w: number) => Math.max(0, spread - 0.03) * 0.8 * w
-    panel.rotation.set(-lift * 0.95, 0, out(p.legRSpread, SPREAD_FOLLOW[j]) - out(p.legLSpread, SPREAD_FOLLOW[i]))
+    const left = i < 2 ? p.legLLift : i > 2 ? p.legRLift : Math.max(p.legLLift, p.legRLift)
+    const spread = i < 2 ? p.legLSpread : i > 2 ? p.legRSpread : 0
+    const sgn = i < 2 ? -1 : 1
+    const w = PANEL_FOLLOW[i]
+    panel.rotation.set(-left * 0.95 * w, 0, sgn * Math.max(0, spread - 0.03) * 0.8 * w)
   })
 }
