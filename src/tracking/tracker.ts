@@ -76,26 +76,14 @@ class Tracker {
       if (!navigator.mediaDevices?.getUserMedia) return fail('This browser cannot use a camera on this page. A current desktop browser can, on a secure page or on localhost.')
 
       // the model first, so a missing file does not make the browser ask for the camera for nothing
-      const model = await fetch(MODEL_URL).catch(() => null)
-      const bytes = model && model.ok ? new Uint8Array(await model.arrayBuffer()) : null
-      if (!bytes || bytes.length < 100_000 || bytes[0] === 0x3c /* "<": a web page, not a model */) {
-        return fail('The hand model file is not installed on this copy of the theatre (public/mediapipe/hand_landmarker.task). Nothing else is affected.')
-      }
-
-      const { HandLandmarker } = await import('@mediapipe/tasks-vision')
-      const options = (delegate: 'GPU' | 'CPU') => ({
-        baseOptions: { modelAssetBuffer: bytes, delegate },
-        runningMode: 'VIDEO' as const,
-        numHands: 2,
-        minHandDetectionConfidence: 0.5,
-        minHandPresenceConfidence: 0.5,
-        minTrackingConfidence: 0.5,
-      })
-      try {
-        this.landmarker = await HandLandmarker.createFromOptions(WASM, options('GPU'))
-      } catch {
-        this.landmarker = await HandLandmarker.createFromOptions(WASM, options('CPU'))
-      }
+      const loaded = await this.load()
+      if (typeof loaded === 'string') return fail(loaded)
+      this.landmarker = loaded.landmarker
+      // the first look can take a few seconds while the graphics card prepares (and holds the page still), so do it here, with a message up
+      useTracking.setState({ message: 'Warming up the hand model. The first time can take a few seconds.' })
+      await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 30)))
+      this.warmUp(loaded.landmarker)
+      if (!this.landmarker) return
 
       useTracking.setState({ message: 'Waiting for the camera. Allow it when the browser asks.' })
       try {
@@ -121,6 +109,68 @@ class Tracker {
     } finally {
       this.starting = false
     }
+  }
+
+  /** Fetches the model and starts MediaPipe with it: the landmarker and which processor it runs on, or a sentence saying what is wrong. */
+  private async load(only?: 'GPU' | 'CPU'): Promise<{ landmarker: HandLandmarker; delegate: 'GPU' | 'CPU' } | string> {
+    const model = await fetch(MODEL_URL).catch(() => null)
+    const bytes = model && model.ok ? new Uint8Array(await model.arrayBuffer()) : null
+    if (!bytes || bytes.length < 100_000 || bytes[0] === 0x3c /* "<": a web page, not a model */) {
+      return 'The hand model file is not installed on this copy of the theatre (public/mediapipe/hand_landmarker.task). Nothing else is affected.'
+    }
+    const { HandLandmarker } = await import('@mediapipe/tasks-vision')
+    const options = (delegate: 'GPU' | 'CPU') => ({
+      baseOptions: { modelAssetBuffer: bytes, delegate },
+      runningMode: 'VIDEO' as const,
+      numHands: 2,
+      minHandDetectionConfidence: 0.5,
+      minHandPresenceConfidence: 0.5,
+      minTrackingConfidence: 0.5,
+    })
+    if (only !== 'CPU') {
+      try {
+        return { landmarker: await HandLandmarker.createFromOptions(WASM, options('GPU')), delegate: 'GPU' }
+      } catch (e) {
+        if (only) throw e
+      }
+    }
+    return { landmarker: await HandLandmarker.createFromOptions(WASM, options('CPU')), delegate: 'CPU' }
+  }
+
+  /** One look at a blank picture, so the first real look is not the slow one. */
+  private warmUp(landmarker: HandLandmarker) {
+    const c = document.createElement('canvas')
+    c.width = 320
+    c.height = 240
+    landmarker.detectForVideo(c, performance.now())
+  }
+
+  /** Development only: loads the real runtime and model and looks at a blank picture, to prove they work without needing a camera. */
+  async probe(only?: 'GPU' | 'CPU') {
+    const t0 = performance.now()
+    const loaded = await this.load(only)
+    if (typeof loaded === 'string') return { error: loaded }
+    const loadMs = Math.round(performance.now() - t0)
+    const canvas = document.createElement('canvas')
+    canvas.width = 640
+    canvas.height = 480
+    const ctx = canvas.getContext('2d')!
+    ctx.fillStyle = '#806050'
+    ctx.fillRect(0, 0, 640, 480)
+    const times: number[] = []
+    let hands = -1
+    let first = 0
+    for (let i = 0; i < 12; i++) {
+      const a = performance.now()
+      hands = loaded.landmarker.detectForVideo(canvas, a).landmarks.length
+      const took = performance.now() - a
+      if (i === 0) first = took
+      else times.push(took)
+    }
+    loaded.landmarker.close()
+    times.sort((x, y) => x - y)
+    const mid = times[Math.floor(times.length / 2)]
+    return { delegate: loaded.delegate, loadMs, hands, firstMs: Math.round(first), detectMsMedian: Math.round(mid * 10) / 10, detectMsMax: Math.round(times[times.length - 1] * 10) / 10 }
   }
 
   /** Lets go of the strings, turns the camera off and puts everything away. */
