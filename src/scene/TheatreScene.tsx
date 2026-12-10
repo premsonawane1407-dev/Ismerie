@@ -7,6 +7,8 @@ import { Puppet } from '../puppet/Puppet'
 import { KeyboardInput } from '../input/KeyboardInput'
 import { PuppeteerInput } from '../interaction/PuppeteerInput'
 import { MarionetteRig } from '../strings/MarionetteRig'
+import { PropInput } from '../props/PropInput'
+import { PropsLayer } from '../props/PropsLayer'
 import { OverheadRig } from '../theatre/OverheadRig'
 import { Apron, CaseFrames, Proscenium } from '../theatre/Proscenium'
 import { StageFurniture } from '../theatre/StageFurniture'
@@ -24,8 +26,10 @@ export function TheatreScene() {
       <Bookshelf x={-1.1} seed={1} />
       <Bookshelf x={1.1} seed={2} />
       <StageFurniture />
+      <PropsLayer />
       <MarionetteRig />
       <PuppeteerInput />
+      <PropInput />
       <KeyboardInput />
       <Puppet />
       <OverheadRig />

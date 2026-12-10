@@ -1,19 +1,11 @@
 import { Group } from 'three'
-import { paintRug, paintTufted, paintWood, PALETTE } from '../art/painters'
+import { paintRug, paintTufted, PALETTE } from '../art/painters'
 import { cached } from '../art/textures'
 import { group, piece } from '../paper/build'
 import { arch, arcPts, circle, rect, roundRect, teardrop } from '../paper/shapes'
 import { usePaperGroup } from '../paper/usePaperGroup'
-import { foil, glow, solid } from './paperSpecs'
+import { foil, glow, solid, walnutPaper } from './paperSpecs'
 import { PAPER, Z } from './stageConfig'
-
-const walnutPaper = (seed: number, tone: 'dark' | 'light' = 'dark') => ({
-  color: '#ffffff',
-  map: cached(tone === 'dark' ? 'walnut' : 'walnut-light', () => paintWood(tone === 'dark' ? 31 : 32, tone === 'dark' ? PALETTE.walnut : '#6a4528')),
-  wash: 0.1,
-  core: '#caa982',
-  seed,
-})
 
 /** A writing desk made of folded cardboard: top, arched kneehole front, drawer faces, and the things on it. */
 function buildDesk(): Group {

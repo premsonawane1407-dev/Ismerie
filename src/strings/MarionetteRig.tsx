@@ -16,6 +16,7 @@ import {
   Vector3,
 } from 'three'
 import { disposeObject } from '../engine/disposal'
+import { simSlices } from '../engine/simSlices'
 import { activeGrips } from '../interaction/gripState'
 import { KNOB_OUT, PULL_GRIPS, ringLocal, type GripId } from '../interaction/grips'
 import { BAR, STRINGS, type PullKey } from '../rig/bar'
@@ -204,20 +205,25 @@ export function MarionetteRig() {
       if (st.clipReq.name) player.play(st.clipReq.name)
       else player.stop()
     }
-    Object.assign(c, st.control)
-    player.update(Math.min(dt, 0.05), c, st.grabbing > 0)
-    if (st.idle && st.grabbing === 0 && !player.isPlaying) addTremor(c, t)
-    for (const k of CONTROL_KEYS) {
-      const [lo, hi] = CONTROL_RANGE[k]
-      c[k] = Math.min(hi, Math.max(lo, c[k]))
-    }
+    const slices = simSlices(dt)
+    for (let n = 0; n < slices.n; n++) {
+      // a move that finishes can hand its place to the control pose between slices, so read it afresh each time
+      const cur = usePuppet.getState()
+      Object.assign(c, cur.control)
+      player.update(slices.h, c, cur.grabbing > 0)
+      if (cur.idle && cur.grabbing === 0 && !player.isPlaying) addTremor(c, t)
+      for (const k of CONTROL_KEYS) {
+        const [lo, hi] = CONTROL_RANGE[k]
+        c[k] = Math.min(hi, Math.max(lo, c[k]))
+      }
 
-    if (st.shove.id !== lastShove.current) {
-      lastShove.current = st.shove.id
-      m.nudge(st.shove.vx, st.shove.vz)
+      if (cur.shove.id !== lastShove.current) {
+        lastShove.current = cur.shove.id
+        m.nudge(cur.shove.vx, cur.shove.vz)
+      }
+      m.bar.omega = cur.grabbing > 0 ? OMEGA_HELD : OMEGA_FREE
+      m.step(slices.h, c)
     }
-    m.bar.omega = st.grabbing > 0 ? OMEGA_HELD : OMEGA_FREE
-    m.step(dt, c)
 
     // the wood follows the bar every frame
     bar.main.matrix.copy(m.bar.main)

@@ -26,9 +26,16 @@
   font-style: italic;
   color: #6a4a2e;
   padding-right: 0.3rem;
+  /* the hint gives way to the buttons on a narrow screen */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .pc-row button {
+  flex: none;
+  white-space: nowrap;
   min-height: 2rem;
   padding: 0.2rem 0.8rem;
   font: 600 0.8rem Georgia, 'Times New Roman', serif;
@@ -136,4 +143,20 @@
   margin: 0.45rem 0 0;
   font-style: italic;
   color: #6a4a2e;
+}
+
+.pc-books {
+  grid-template-columns: repeat(2, 1fr);
+  margin: 0.6rem 0 0;
+}
+
+.pc-moves button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* the button that appears in the dock when a book is in reach or in her hand */
+.pc-row .pc-take {
+  background: #e9d49a;
+  border-color: #9a7a2e;
 }

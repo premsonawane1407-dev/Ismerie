@@ -10,6 +10,8 @@ import { COL, DIM, HAND_POSES, ZT, type HandPose } from './spec'
 export interface ArmRig {
   shoulder: Group
   elbow: Group
+  /** Where the hand joins the forearm; the pose of the hand, and of whatever it holds. */
+  wrist: Group
   hands: Record<HandPose, Group>
 }
 
@@ -203,7 +205,7 @@ function buildArm(torso: Group, side: -1 | 1): ArmRig {
   wrist.position.set(0, -DIM.foreArm + 0.004, -0.001)
   elbow.add(wrist)
   const hands = buildHands(wrist, side)
-  return { shoulder, elbow, hands }
+  return { shoulder, elbow, wrist, hands }
 }
 
 /* ------------------------------------------------------------------- legs */

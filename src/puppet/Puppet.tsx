@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import { disposeObject } from '../engine/disposal'
+import { paperStepped } from '../engine/paperClock'
 import { usePuppet, type Cadence } from '../state/puppet'
 import { PUPPET_ORIGIN } from '../theatre/stageConfig'
 import { getMarionette } from '../rig/instance'
@@ -8,6 +9,7 @@ import { stringEnds } from '../strings/stringEnds'
 import { applyPose, setHandPose } from './applyPose'
 import { applyMarionette } from './applyMarionette'
 import { buildPuppet } from './buildPuppet'
+import { setRig } from './rigRef'
 import { EXPRESSIONS, POSE_KEYS, REST_POSE, type ExprValues, type Pose } from './spec'
 
 /**
@@ -35,7 +37,13 @@ const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia
  */
 export function Puppet() {
   const rig = useMemo(() => buildPuppet(), [])
-  useEffect(() => () => disposeObject(rig.root), [rig])
+  useEffect(() => {
+    setRig(rig)
+    return () => {
+      setRig(null)
+      disposeObject(rig.root)
+    }
+  }, [rig])
 
   const cur = useRef<Pose>({ ...REST_POSE })
   const curExpr = useRef<ExprValues>({ ...EXPRESSIONS.gentleSmile })
@@ -125,6 +133,8 @@ export function Puppet() {
       setHandPose(rig.armL.hands, st.handL)
       setHandPose(rig.armR.hands, st.handR)
     }
+    // everything else made of paper steps in time with her
+    paperStepped()
   })
 
   return <primitive object={rig.root} position={PUPPET_ORIGIN as unknown as [number, number, number]} />

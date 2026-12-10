@@ -1,5 +1,6 @@
 import { CLIP_ORDER, CLIPS } from '../animation/clips'
 import { usePuppet, type Cadence } from '../state/puppet'
+import { useProps } from '../state/props'
 import './playControls.css'
 
 const CADENCE_LABEL: Record<Cadence, string> = { smooth: 'Smooth', handmade: 'Handmade', stopMotion: 'Stop-motion' }
@@ -18,6 +19,10 @@ export function PlayControls() {
   const moves = usePuppet((s) => s.moves)
   const playing = usePuppet((s) => s.playing)
   const cadence = usePuppet((s) => s.cadence)
+  const booksReady = useProps((s) => s.ready)
+  const reach = useProps((s) => s.reach)
+  const holding = useProps((s) => s.holding)
+  const { hold, tidy } = useProps.getState()
   const { toggle, letGo, playClip, setCadence } = usePuppet.getState()
   if (mode !== 'strings' || !showRig) return null
   return (
@@ -38,6 +43,9 @@ export function PlayControls() {
             <li>
               <b>Lift a brass ring</b> to draw in a hand or knee string.
             </li>
+            <li>
+              <b>Drag a book</b> to move it, or throw it. Bring her hand to a book and press <kbd>G</kbd> to have her take it.
+            </li>
           </ul>
           <h3>With the keyboard</h3>
           <ul>
@@ -52,6 +60,9 @@ export function PlayControls() {
             </li>
             <li>
               Hold <kbd>1</kbd> <kbd>2</kbd> for the hands, <kbd>3</kbd> <kbd>4</kbd> for the knees, <kbd>5</kbd> to bow
+            </li>
+            <li>
+              <kbd>G</kbd> takes a book in reach, or lets it go · <kbd>T</kbd> tidies the books
             </li>
             <li>
               <kbd>Space</kbd> lets go · <kbd>C</kbd> closes in · <kbd>M</kbd> moves · <kbd>H</kbd> this card
@@ -81,10 +92,24 @@ export function PlayControls() {
             ))}
           </div>
           <p className="pc-note">{CADENCE_NOTE[cadence]} Hold the bar and she answers your hand.</p>
+          <h3>The books</h3>
+          <div className="pc-grid pc-books">
+            <button onClick={hold} disabled={!booksReady}>
+              {holding > 0 && !reach ? 'Drop the book' : 'Take a book'}
+            </button>
+            <button onClick={tidy} disabled={!booksReady}>
+              Tidy the books
+            </button>
+          </div>
         </section>
       )}
       <div className="pc-row">
-        {!help && !moves && <span className="pc-hint">Drag the bar, the knobs and the rings</span>}
+        {!help && !moves && <span className="pc-hint">{reach ? 'A book is in reach (G)' : holding > 0 ? 'Press G to put it down' : 'Drag the bar, the knobs and the rings'}</span>}
+        {booksReady && (reach || holding > 0) && (
+          <button onClick={hold} className="pc-take">
+            {reach ? 'Take book' : 'Put down'}
+          </button>
+        )}
         <button onClick={() => toggle('moves')} aria-expanded={moves}>
           Moves
         </button>
