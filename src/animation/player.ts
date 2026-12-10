@@ -37,6 +37,8 @@ export class ClipPlayer {
   private lastPlaying: ClipName | null = null
   /** How much of the clips shows: eased down while a hand holds the strings, so the puppeteer wins. */
   private gain = 1
+  /** How fast the clips run: 1 normally, more or less at another show speed, 0 while the show is held still. */
+  rate = 1
   private pending: Partial<ControlPose> = {}
   /** Layers that handed their channels over this frame: they still add them once, in step with the control pose. */
   private handedOver = new Set<Layer>()
@@ -95,10 +97,11 @@ export class ClipPlayer {
   /** Advances by `dt` seconds and adds what the clips ask into `out`. `yielding` is true while a hand holds the bar or a string. */
   update(dt: number, out: ControlPose, yielding = false) {
     this.gain += ((yielding ? 0.15 : 1) - this.gain) * (1 - Math.exp(-dt * 6))
-    const dts = dt * this.gain
+    const dtr = dt * this.rate
+    const dts = dtr * this.gain
     for (const l of this.layers) {
       const clip = CLIPS[l.name]
-      l.w = Math.min(1, Math.max(0, l.w + (l.goal === 1 ? dt : -dt) / l.fade))
+      l.w = Math.min(1, Math.max(0, l.w + (l.goal === 1 ? dtr : -dtr) / l.fade))
       if (!l.committed) {
         l.t += dts
         if (l.t >= clip.duration) {

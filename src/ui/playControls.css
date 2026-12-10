@@ -7,6 +7,8 @@
   flex-direction: column;
   align-items: flex-end;
   gap: 0.5rem;
+  /* leave room for the Puppet tab at the bottom left */
+  max-width: calc(100vw - 8rem);
   color: #3a2418;
   font: 400 0.8rem/1.35 Georgia, 'Times New Roman', serif;
   user-select: none;
@@ -16,6 +18,8 @@
   display: flex;
   align-items: center;
   gap: 0.4rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   padding: 0.35rem 0.55rem;
   background: #e8dcc3;
   box-shadow: 0 2px 0 #c9b48b, 0 6px 14px rgba(0, 0, 0, 0.45);
@@ -159,4 +163,88 @@
 .pc-row .pc-take {
   background: #e9d49a;
   border-color: #9a7a2e;
+}
+
+.pc-show .pc-title {
+  margin: 0 0 0.25rem;
+  font-weight: 700;
+  color: #4a1b25;
+}
+
+.pc-show .pc-note {
+  margin: 0 0 0.5rem;
+}
+
+.pc-transport {
+  grid-template-columns: 2fr 1fr;
+}
+
+.pc-two {
+  grid-template-columns: 1fr 1fr;
+}
+
+.pc-bar {
+  height: 0.45rem;
+  background: #cdbb94;
+  box-shadow: inset 0 1px 0 #b59d72;
+}
+
+.pc-bar span {
+  display: block;
+  height: 100%;
+  background: #6a2a34;
+}
+
+.pc-time {
+  margin: 0.25rem 0 0.6rem;
+  font-size: 0.72rem;
+  color: #6a4a2e;
+}
+
+.pc-row .pc-show-btn {
+  background: #6a2a34;
+  border-color: #4a1b25;
+  color: #f4ecd9;
+}
+
+/* on a narrow window the buttons need all the room */
+@media (max-width: 960px) {
+  .pc-hint {
+    display: none;
+  }
+}
+
+.pc-captions {
+  position: fixed;
+  left: 50%;
+  bottom: 4.6rem;
+  transform: translateX(-50%);
+  z-index: 5;
+  max-width: min(34rem, calc(100vw - 2rem));
+  pointer-events: none;
+  text-align: center;
+}
+
+.pc-captions p {
+  margin: 0;
+  padding: 0.45rem 1.1rem 0.5rem;
+  font: italic 600 1.05rem Georgia, 'Times New Roman', serif;
+  color: #3a2418;
+  background: #f1e6c9;
+  box-shadow: 0 2px 0 #c9b48b, 0 8px 18px rgba(0, 0, 0, 0.5);
+  transform: rotate(-0.4deg);
+  animation: pc-slip 0.35s ease-out;
+}
+
+@keyframes pc-slip {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem) rotate(-0.4deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-captions p {
+    animation: none;
+  }
 }

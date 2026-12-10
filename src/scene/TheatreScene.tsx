@@ -6,6 +6,7 @@ import { LibraryBackdrop } from '../theatre/LibraryBackdrop'
 import { Puppet } from '../puppet/Puppet'
 import { KeyboardInput } from '../input/KeyboardInput'
 import { PuppeteerInput } from '../interaction/PuppeteerInput'
+import { DirectorRunner } from '../performance/DirectorRunner'
 import { MarionetteRig } from '../strings/MarionetteRig'
 import { PropInput } from '../props/PropInput'
 import { PropsLayer } from '../props/PropsLayer'
@@ -27,6 +28,7 @@ export function TheatreScene() {
       <Bookshelf x={1.1} seed={2} />
       <StageFurniture />
       <PropsLayer />
+      <DirectorRunner />
       <MarionetteRig />
       <PuppeteerInput />
       <PropInput />

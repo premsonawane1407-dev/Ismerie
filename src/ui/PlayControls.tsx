@@ -1,6 +1,9 @@
 import { CLIP_ORDER, CLIPS } from '../animation/clips'
 import { usePuppet, type Cadence } from '../state/puppet'
+import { pauseShow, playShow, resumeShow } from '../performance/instance'
+import { useDirector } from '../state/director'
 import { useProps } from '../state/props'
+import { ShowCard } from './ShowControls'
 import './playControls.css'
 
 const CADENCE_LABEL: Record<Cadence, string> = { smooth: 'Smooth', handmade: 'Handmade', stopMotion: 'Stop-motion' }
@@ -17,6 +20,8 @@ export function PlayControls() {
   const help = usePuppet((s) => s.help)
   const closeIn = usePuppet((s) => s.closeIn)
   const moves = usePuppet((s) => s.moves)
+  const showCard = usePuppet((s) => s.show)
+  const showState = useDirector((s) => s.state)
   const playing = usePuppet((s) => s.playing)
   const cadence = usePuppet((s) => s.cadence)
   const booksReady = useProps((s) => s.ready)
@@ -65,11 +70,15 @@ export function PlayControls() {
               <kbd>G</kbd> takes a book in reach, or lets it go · <kbd>T</kbd> tidies the books
             </li>
             <li>
-              <kbd>Space</kbd> lets go · <kbd>C</kbd> closes in · <kbd>M</kbd> moves · <kbd>H</kbd> this card
+              <kbd>P</kbd> plays, pauses or goes on with the show · <kbd>Space</kbd> lets go (and ends the show)
+            </li>
+            <li>
+              <kbd>C</kbd> closes in · <kbd>M</kbd> moves · <kbd>H</kbd> this card
             </li>
           </ul>
         </section>
       )}
+      {showCard && <ShowCard />}
       {moves && (
         <section className="pc-moves" aria-label="Moves">
           <h3>Let her perform</h3>
@@ -104,12 +113,27 @@ export function PlayControls() {
         </section>
       )}
       <div className="pc-row">
-        {!help && !moves && <span className="pc-hint">{reach ? 'A book is in reach (G)' : holding > 0 ? 'Press G to put it down' : 'Drag the bar, the knobs and the rings'}</span>}
+        {!help && !moves && !showCard && (
+          <span className="pc-hint">
+            {showState === 'playing' ? 'The show is on (P pauses it)' : showState === 'paused' ? 'The show is waiting (P goes on)' : reach ? 'A book is in reach (G)' : holding > 0 ? 'Press G to put it down' : 'Drag the bar, the knobs and the rings'}
+          </span>
+        )}
+        {showState === 'playing' || showState === 'paused' ? (
+          <button onClick={showState === 'playing' ? pauseShow : resumeShow} className="pc-take">
+            {showState === 'playing' ? 'Pause' : 'Resume'}
+          </button>
+        ) : null}
         {booksReady && (reach || holding > 0) && (
           <button onClick={hold} className="pc-take">
             {reach ? 'Take book' : 'Put down'}
           </button>
         )}
+        <button onClick={showState === 'idle' || showState === 'done' ? playShow : () => toggle('show')} aria-expanded={showCard} className="pc-show-btn">
+          {showState === 'idle' || showState === 'done' ? 'Play the show' : 'The show'}
+        </button>
+        <button onClick={() => toggle('show')} aria-expanded={showCard} aria-label="Show controls">
+          ⋯
+        </button>
         <button onClick={() => toggle('moves')} aria-expanded={moves}>
           Moves
         </button>

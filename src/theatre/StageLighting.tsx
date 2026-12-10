@@ -1,7 +1,17 @@
 import { Environment, Lightformer } from '@react-three/drei'
-import { useMemo } from 'react'
-import { Object3D } from 'three'
+import { useFrame } from '@react-three/fiber'
+import { useMemo, useRef } from 'react'
+import { Light, Object3D } from 'three'
 import { QUALITY, useQuality } from '../state/quality'
+import { useStage } from '../state/stage'
+
+const ENV = 0.35
+
+/** A light that a performance can dim: its level as lit for play, and whether the key spot's own control applies to it. */
+function useDimmed(base: number, isKey = false) {
+  const ref = useRef<Light>(null)
+  return { ref, base, isKey }
+}
 
 /**
  * Warm tungsten key from the front-left, a deep aubergine fill, cool side rims and small practicals,
@@ -20,6 +30,16 @@ export function StageLighting() {
     o.position.set(0, 1.0, -0.3)
     return o
   }, [])
+  // every light a cue can dim: the fill, the key spot, the rims, the house fill and the practicals
+  const lights = [useDimmed(0.85), useDimmed(4.4, true), useDimmed(1.1), useDimmed(0.8), useDimmed(0.55), useDimmed(0.9), useDimmed(1.0), useDimmed(1.0)]
+  const last = useRef({ house: 1, spot: 1 })
+  useFrame(({ scene }) => {
+    const { house, spot } = useStage.getState()
+    if (house === last.current.house && spot === last.current.spot) return
+    last.current = { house, spot }
+    for (const l of lights) if (l.ref.current) l.ref.current.intensity = l.base * (l.isKey ? spot : house)
+    scene.environmentIntensity = ENV * house
+  })
 
   return (
     <>
@@ -27,10 +47,11 @@ export function StageLighting() {
       <primitive object={rimTarget} />
 
       {/* deep aubergine fill so shadows stay coloured, never grey */}
-      <hemisphereLight args={['#8a76b4', '#2c1c26', 0.85]} />
+      <hemisphereLight ref={lights[0].ref} args={['#8a76b4', '#2c1c26', 0.85]} />
 
       {/* warm key: casts the soft shadows between paper layers */}
       <spotLight
+        ref={lights[1].ref}
         castShadow
         position={[-1.7, 3.4, 4.6]}
         target={keyTarget}
@@ -48,19 +69,19 @@ export function StageLighting() {
       />
 
       {/* cool rims from behind, so strings and paper edges catch a thin line of light */}
-      <spotLight position={[1.7, 2.6, -1.6]} target={rimTarget} angle={0.5} penumbra={0.9} intensity={1.1} decay={0} color="#9fb0ff" />
-      <spotLight position={[-1.7, 2.4, -1.4]} target={rimTarget} angle={0.5} penumbra={0.9} intensity={0.8} decay={0} color="#c9a0ff" />
+      <spotLight ref={lights[2].ref} position={[1.7, 2.6, -1.6]} target={rimTarget} angle={0.5} penumbra={0.9} intensity={1.1} decay={0} color="#9fb0ff" />
+      <spotLight ref={lights[3].ref} position={[-1.7, 2.4, -1.4]} target={rimTarget} angle={0.5} penumbra={0.9} intensity={0.8} decay={0} color="#c9a0ff" />
 
       {/* gentle unshadowed warm fill from the house, so the lower set never drops to black */}
-      <directionalLight position={[0.4, 1.4, 5]} intensity={0.55} color="#ffd2a0" />
+      <directionalLight ref={lights[4].ref} position={[0.4, 1.4, 5]} intensity={0.55} color="#ffd2a0" />
 
       {/* practicals */}
-      <pointLight position={[0, 1.0, -1.05]} intensity={0.9} distance={2.2} decay={2} color="#8fa6ff" />
-      <pointLight position={[-0.7, 0.22, 0.42]} intensity={1.0} distance={3.0} decay={2} color="#ffb869" />
-      <pointLight position={[0.7, 0.22, 0.42]} intensity={1.0} distance={3.0} decay={2} color="#ffb869" />
+      <pointLight ref={lights[5].ref} position={[0, 1.0, -1.05]} intensity={0.9} distance={2.2} decay={2} color="#8fa6ff" />
+      <pointLight ref={lights[6].ref} position={[-0.7, 0.22, 0.42]} intensity={1.0} distance={3.0} decay={2} color="#ffb869" />
+      <pointLight ref={lights[7].ref} position={[0.7, 0.22, 0.42]} intensity={1.0} distance={3.0} decay={2} color="#ffb869" />
 
       {/* small environment made of light panels, only for the gilt-foil highlights */}
-      <Environment resolution={128} frames={1} environmentIntensity={0.35}>
+      <Environment resolution={128} frames={1} environmentIntensity={ENV}>
         <color attach="background" args={['#1a1220']} />
         <Lightformer form="rect" intensity={4} color="#ffd9a0" position={[-3, 3, 4]} scale={[4, 3, 1]} />
         <Lightformer form="rect" intensity={2} color="#a0a8ff" position={[3, 2, 2]} scale={[2, 4, 1]} />

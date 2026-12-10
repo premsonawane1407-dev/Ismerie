@@ -17,6 +17,7 @@ import {
 } from 'three'
 import { disposeObject } from '../engine/disposal'
 import { simSlices } from '../engine/simSlices'
+import { clipRate } from '../performance/instance'
 import { activeGrips } from '../interaction/gripState'
 import { KNOB_OUT, PULL_GRIPS, ringLocal, type GripId } from '../interaction/grips'
 import { BAR, STRINGS, type PullKey } from '../rig/bar'
@@ -206,6 +207,7 @@ export function MarionetteRig() {
       else player.stop()
     }
     const slices = simSlices(dt)
+    player.rate = clipRate()
     for (let n = 0; n < slices.n; n++) {
       // a move that finishes can hand its place to the control pose between slices, so read it afresh each time
       const cur = usePuppet.getState()

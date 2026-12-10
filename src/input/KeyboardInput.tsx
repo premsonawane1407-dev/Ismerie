@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react'
 import { CONTROL_RANGE, type ControlKey, type ControlPose } from '../rig/control'
 import { usePuppet } from '../state/puppet'
 import { useProps } from '../state/props'
+import { toggleShow } from '../performance/instance'
 
 /** A held key moves one control at this rate: metres per second for the bar, radians per second for turns. */
 const HOLD: Record<string, [ControlKey, number]> = {
@@ -63,6 +64,8 @@ export function KeyboardInput() {
         if (!e.repeat) usePuppet.getState().toggle('closeIn')
       } else if (k === 'm') {
         if (!e.repeat) usePuppet.getState().toggle('moves')
+      } else if (k === 'p') {
+        if (!e.repeat) toggleShow()
       } else if (k === 'g') {
         if (!e.repeat) useProps.getState().hold()
       } else if (k === 't') {

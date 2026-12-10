@@ -6,21 +6,31 @@ import { fringeAlong, group, piece } from '../paper/build'
 import { buildPleated } from '../paper/pleats'
 import { circle, rect, rosette, teardrop } from '../paper/shapes'
 import { usePaperGroup } from '../paper/usePaperGroup'
+import { useStage } from '../state/stage'
 import { foil, solid } from './paperSpecs'
 import { PAPER, STAGE, Z } from './stageConfig'
 
 /**
  * Folded-paper curtains: accordion pleats with crisp creases, tied back with gilt cords, a swagged
- * valance with paper fringe and tassels. `closed` (0 open .. 1 drawn) compresses or opens the pleats.
+ * valance with paper fringe and tassels. A performance can draw them shut (`useStage().curtain`, 0 tied back to 1 drawn): the tie-backs
+ * come undone and a straight pleated panel on each side is drawn across the opening, gathering and spreading like a real curtain.
  */
-export function CurtainSystem({ closed = 0 }: { closed?: number }) {
+export function CurtainSystem() {
   const sway = useRef<Group[]>([])
+  const tiedBack = useRef<Group | null>(null)
+  const panels = useRef<Group[]>([])
   const last = useRef(0)
 
   const root = usePaperGroup(() => {
     const g = new Group()
     g.name = 'curtains'
     sway.current = []
+    panels.current = []
+    // everything that belongs to the curtain while it is tied back
+    const tied = new Group()
+    tied.name = 'tied-back'
+    tiedBack.current = tied
+    g.add(tied)
     const half = STAGE.openingW / 2
     const hem = 0.03
     const top = STAGE.openingH - 0.02
@@ -49,12 +59,12 @@ export function CurtainSystem({ closed = 0 }: { closed?: number }) {
       curtain.position.x = -outer
       holder.add(curtain)
       holder.userData.baseScale = 1
-      g.add(holder)
+      tied.add(holder)
       sway.current.push(holder)
 
       // gilt hem fringe along the bottom of the curtain
       const wHem = profile(1)
-      g.add(
+      tied.add(
         piece(
           {
             name: 'hem-fringe',
@@ -71,7 +81,7 @@ export function CurtainSystem({ closed = 0 }: { closed?: number }) {
       // tie-back: gilt cord and tassel at the waist of the curtain
       const yTie = top + (hem - top) * 0.45
       const xTie = outer - s * 0.17
-      g.add(
+      tied.add(
         piece(
           { name: 'tieback-cord', outline: rect(xTie - 0.13, yTie - 0.012, xTie + 0.13, yTie + 0.012), thickness: PAPER.sheet, wobble: 0.001, seed: 60 + s, paper: foil(60 + s) },
           { z: Z.curtain + 0.1, rz: s * 0.05 },
@@ -89,6 +99,35 @@ export function CurtainSystem({ closed = 0 }: { closed?: number }) {
           { z: Z.curtain + 0.11 },
         ),
       )
+    }
+
+    // the curtain drawn shut: a straight pleated panel from each wall, widening across the opening (hidden while the curtain is tied back)
+    const reach = half + 0.03
+    for (const s of [-1, 1]) {
+      const outer = s * (half - 0.005)
+      const panel = buildPleated({
+        at: (u, v) => [outer - s * u * reach, top + (hem - top) * v],
+        pleats: 11,
+        amp: (_u, v) => 0.05 + 0.03 * v,
+        rows: 14,
+        color: s < 0 ? PALETTE.burgundy : '#7a303b',
+        seed: 120 + s,
+        size: { w: reach, h: top },
+      })
+      const holder = new Group()
+      holder.name = s < 0 ? 'drawn-left' : 'drawn-right'
+      holder.position.set(outer, 0, Z.curtain + (s < 0 ? 0 : 0.004))
+      panel.position.x = -outer
+      holder.add(panel)
+      holder.add(
+        piece(
+          { name: 'drawn-fringe', outline: fringeAlong((u) => [-s * u * reach, hem + 0.045], 40, 0.012, 0.05), thickness: PAPER.tissue, wobble: 0.0005, seed: 130 + s, paper: foil(130 + s) },
+          { z: 0.09 },
+        ),
+      )
+      holder.visible = false
+      g.add(holder)
+      panels.current.push(holder)
     }
 
     // valance: a dark backing board, three pleated swags, fringe, rosettes and tassels at the joins
@@ -157,10 +196,17 @@ export function CurtainSystem({ closed = 0 }: { closed?: number }) {
     const t = clock.elapsedTime
     if (t - last.current < 1 / 24) return
     last.current = t
-    const open = 1 - closed
+    const drawn = useStage.getState().curtain
     sway.current.forEach((h, i) => {
       h.rotation.y = Math.sin(t * 0.45 + i * 1.7) * 0.006
-      h.scale.x = open < 1 ? 1 + (1 - open) * 2.2 : 1
+    })
+    // the tie-backs come undone as soon as the curtain starts to close; the panels gather at the walls and spread across
+    const shut = drawn > 0.004
+    if (tiedBack.current) tiedBack.current.visible = !shut
+    panels.current.forEach((h, i) => {
+      h.visible = shut
+      h.scale.x = 0.2 + 0.8 * drawn
+      h.rotation.y = Math.sin(t * 0.45 + i * 1.7) * 0.004
     })
   })
 

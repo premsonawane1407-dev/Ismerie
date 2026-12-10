@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { TheatreCanvas } from '../scene/TheatreCanvas'
 import { TheatreScene } from '../scene/TheatreScene'
 import { PlayControls } from '../ui/PlayControls'
+import { Captions } from '../ui/ShowControls'
 import { PuppetPanel } from '../ui/PuppetPanel'
 import './app.css'
 
@@ -29,6 +30,7 @@ export function App() {
       <TheatreCanvas>
         <TheatreScene />
       </TheatreCanvas>
+      <Captions />
       <PlayControls />
       <PuppetPanel />
     </div>

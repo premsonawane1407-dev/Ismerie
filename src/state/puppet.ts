@@ -22,6 +22,8 @@ interface PuppetState {
   cadence: Cadence
   /** The card of moves and the paper's cadence. */
   moves: boolean
+  /** The card for the performance. */
+  show: boolean
   /** Draw the control bar and strings. */
   showRig: boolean
   /** How many hands (mouse, fingers) are holding the bar or a string right now. */
@@ -54,8 +56,10 @@ interface PuppetState {
   setExpr: (e: ExpressionName) => void
   setHand: (side: 'L' | 'R', p: HandPose) => void
   preset: (name: string) => void
-  toggle: (k: 'autoTurn' | 'idle' | 'panelOpen' | 'showRig' | 'help' | 'closeIn' | 'moves') => void
+  toggle: (k: 'autoTurn' | 'idle' | 'panelOpen' | 'showRig' | 'help' | 'closeIn' | 'moves' | 'show') => void
 }
+
+const CARDS: readonly string[] = ['help', 'moves', 'show']
 
 export const usePuppet = create<PuppetState>((set) => ({
   mode: 'strings',
@@ -65,6 +69,7 @@ export const usePuppet = create<PuppetState>((set) => ({
   playing: null,
   cadence: 'handmade',
   moves: false,
+  show: false,
   showRig: true,
   grabbing: 0,
   help: false,
@@ -108,7 +113,7 @@ export const usePuppet = create<PuppetState>((set) => ({
         handR: p.handR ?? s.handR,
       }
     }),
-  // the two cards share the dock, so opening one puts the other away
+  // the cards share the dock, so opening one puts the others away
   toggle: (k) =>
-    set((s) => ({ [k]: !s[k], ...(!s[k] && k === 'help' ? { moves: false } : {}), ...(!s[k] && k === 'moves' ? { help: false } : {}) }) as Pick<PuppetState, typeof k>),
+    set((s) => ({ [k]: !s[k], ...(!s[k] && CARDS.includes(k) ? Object.fromEntries(CARDS.filter((c) => c !== k).map((c) => [c, false])) : {}) }) as Pick<PuppetState, typeof k>),
 }))
