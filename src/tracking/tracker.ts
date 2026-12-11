@@ -37,7 +37,10 @@ function loadCameraId(): string | null {
 function loadCalibration(): Calib {
   try {
     const raw = JSON.parse(localStorage.getItem(CAL_KEY) ?? 'null') as Partial<Calib> | null
-    if (raw && typeof raw.spanX === 'number' && typeof raw.spanY === 'number' && raw.spanX > 0.05 && raw.spanY > 0.05) return { spanX: raw.spanX, spanY: raw.spanY }
+    if (raw && typeof raw.spanX === 'number' && typeof raw.spanY === 'number' && raw.spanX > 0.05 && raw.spanY > 0.05) {
+      const pinch = typeof raw.pinchOn === 'number' && typeof raw.pinchOff === 'number' && raw.pinchOn > 0.05 && raw.pinchOff > raw.pinchOn
+      return { spanX: raw.spanX, spanY: raw.spanY, ...(pinch ? { pinchOn: raw.pinchOn, pinchOff: raw.pinchOff } : {}) }
+    }
   } catch {
     /* no saved calibration, or storage is off */
   }
@@ -62,6 +65,7 @@ class Tracker {
   private frames = 0
   private fpsSince = 0
   private starting = false
+  private lastMeter = 0
 
   constructor() {
     this.driver.calib = loadCalibration()
@@ -360,6 +364,7 @@ class Tracker {
       }
       this.syncCalibration()
     }
+    this.syncMeter(now)
     const holding = this.driver.holding
     const st = useTracking.getState()
     const status = hands.length ? 'tracking' : 'ready'
@@ -371,6 +376,19 @@ class Tracker {
         ...(st.status === 'ready' || st.status === 'tracking' ? { status, message: hands.length ? 'Pinch your thumb and finger to take hold of the bar.' : 'Watching. Hold a hand up where the camera can see it.' } : {}),
       })
     }
+  }
+
+  /** Puts the live pinch on screen (a few times a second is plenty), so a person can see what the camera sees of their hand. */
+  private syncMeter(now: number) {
+    const { on, off } = this.driver.pinchLimits
+    const seen = this.driver.seen
+    const lead = seen.find((s) => s.role === 'bar') ?? seen[0]
+    const pinch = lead ? Math.round(lead.hand.pinch * 100) / 100 : null
+    const s = useTracking.getState()
+    const changedLimits = s.pinchOn !== on || s.pinchOff !== off
+    if (!changedLimits && (pinch === s.pinch || now - this.lastMeter < 0.1)) return
+    this.lastMeter = now
+    useTracking.setState({ pinch, pinchOn: on, pinchOff: off })
   }
 
   private syncCalibration() {
@@ -425,6 +443,8 @@ class Tracker {
     ctx.fillStyle = 'rgba(40, 24, 18, 0.25)'
     ctx.fillRect(0, 0, w, h)
     const seen = this.driver.seen
+    const aspect = this.video.videoWidth / this.video.videoHeight
+    const { on, off } = this.driver.pinchLimits
     this.points.forEach((pts, i) => {
       const role = seen[i]?.role ?? 'bar'
       const engaged = seen[i]?.engaged ?? false
@@ -442,6 +462,23 @@ class Tracker {
         ctx.beginPath()
         ctx.arc((1 - p.x) * w, p.y * h, engaged ? 3 : 2, 0, Math.PI * 2)
         ctx.fill()
+      }
+      // a line between the thumb tip and the index tip, red when pinched, gold when nearly, plain when open, with its number
+      {
+        const gap = handFeatures(pts, aspect).pinch
+        const tx = (1 - pts[4].x) * w
+        const ty = pts[4].y * h
+        const ix = (1 - pts[8].x) * w
+        const iy = pts[8].y * h
+        ctx.strokeStyle = gap < on ? '#ff5a4a' : gap < off ? '#f0d08c' : 'rgba(244,236,217,0.8)'
+        ctx.lineWidth = 2.5
+        ctx.beginPath()
+        ctx.moveTo(tx, ty)
+        ctx.lineTo(ix, iy)
+        ctx.stroke()
+        ctx.fillStyle = ctx.strokeStyle
+        ctx.font = '600 11px system-ui, sans-serif'
+        ctx.fillText(gap.toFixed(2), (tx + ix) / 2 + 6, (ty + iy) / 2 - 6)
       }
       if (engaged) {
         ctx.strokeStyle = '#c0392b'

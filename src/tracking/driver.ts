@@ -13,9 +13,9 @@ export interface Sink {
 
 export type Role = 'bar' | 'head'
 
-/** Pinched when the thumb and finger are this close (in hand sizes); open again when they are further apart than the second figure. */
-export const PINCH_ON = 0.3
-export const PINCH_OFF = 0.5
+/** The built-in guess, until calibration has learned this person's own: pinched when the thumb and finger are this close (in hand sizes); open again when they are further apart than the second figure. */
+export const PINCH_ON = 0.36
+export const PINCH_OFF = 0.58
 /** A hand that has been out of sight this long is let go of. */
 const LOST_AFTER = 0.25
 /** A hand that "moved" further than this between two looks (picture heights) is taken to be a different hand. */
@@ -94,6 +94,11 @@ export class HandDriver {
   private lastT = 0
 
   constructor(private readonly sink: Sink) {}
+
+  /** Where a pinch takes hold and where it lets go: this person's own once calibrated, else the built-in guess. */
+  get pinchLimits(): { on: number; off: number } {
+    return { on: this.calib.pinchOn ?? PINCH_ON, off: this.calib.pinchOff ?? PINCH_OFF }
+  }
 
   /** Which roles have a hand holding on. */
   get holding(): { bar: boolean; head: boolean } {
@@ -204,10 +209,11 @@ export class HandDriver {
     s.roll = s.fr.filter(h.roll, t)
 
     // pinch, with a gap between closing and opening and two looks to agree, so a flicker does not grab or drop
-    if (h.pinch < PINCH_ON) {
+    const { on, off } = this.pinchLimits
+    if (h.pinch < on) {
       s.closed++
       s.open = 0
-    } else if (h.pinch > PINCH_OFF) {
+    } else if (h.pinch > off) {
       s.open++
       s.closed = 0
     }

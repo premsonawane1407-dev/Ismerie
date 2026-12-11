@@ -21,7 +21,7 @@ interface TrackingState {
   /** The calibration: what it is doing, how far through, and what it is asking the user to do. */
   calibrating: boolean
   calibrated: boolean
-  calStep: 'idle' | 'hold' | 'sweep' | 'done' | 'failed'
+  calStep: 'idle' | 'pinch' | 'spread' | 'sweep' | 'done' | 'failed'
   calProgress: number
   calMessage: string
   /** Gentler, normal or quicker movement of the bar for the same movement of the hand. */
@@ -30,6 +30,10 @@ interface TrackingState {
   /** The cameras this computer has (names show once a camera has been allowed), and the one chosen. Null chooses the browser's own pick. */
   cameras: CameraInfo[]
   cameraId: string | null
+  /** How far apart the thumb and finger of the hand on the bar are, in hand sizes (null with no hand in view), and where that takes hold and lets go. */
+  pinch: number | null
+  pinchOn: number
+  pinchOff: number
   /** Looks at the camera per second. */
   fps: number
 }
@@ -49,5 +53,8 @@ export const useTracking = create<TrackingState>(() => ({
   preview: true,
   cameras: [],
   cameraId: null,
+  pinch: null,
+  pinchOn: 0.36,
+  pinchOff: 0.58,
   fps: 0,
 }))

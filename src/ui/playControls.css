@@ -437,3 +437,38 @@
   backdrop-filter: blur(8px);
   font: 400 0.72rem/1.4 var(--ui-font);
 }
+
+/* the live pinch: how far apart the thumb and finger are, with the line where it takes hold and the line where it lets go */
+.pc-meter {
+  position: relative;
+  height: 0.5rem;
+  background: rgba(239, 227, 198, 0.16);
+  border-radius: 3px;
+}
+
+.pc-meter span {
+  display: block;
+  height: 100%;
+  background: rgba(239, 227, 198, 0.75);
+  border-radius: 3px;
+}
+
+.pc-meter span.on {
+  background: #ff8b7b;
+}
+
+.pc-meter i {
+  position: absolute;
+  top: -0.2rem;
+  bottom: -0.2rem;
+  width: 2px;
+  background: var(--ui-gold);
+}
+
+.pc-meter i.let {
+  opacity: 0.45;
+}
+
+.pc-pinch .pc-note {
+  margin-top: 0.3rem;
+}

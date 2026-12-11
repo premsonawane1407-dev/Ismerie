@@ -64,6 +64,35 @@ await withStage({ name: 'smoke' }, async ({ page, ok }) => {
   ok(pinch.open === 0 && pinch.pinched === 1 && pinch.x > 0.15 && pinch.released === 0, `a pinch takes the bar, moves it and lets go (grabs ${pinch.open}/${pinch.pinched}/${pinch.released}, bar x ${pinch.x.toFixed(2)})`)
   await page.eval(`window.__puppet.getState().letGo()`)
 
+  // the pinch meter shows what the camera sees of the hand, and calibration learns this hand's own pinch (made-up hands, no camera)
+  await card(page, 'hands')
+  await page.eval(`window.__hands.store.setState({ status: 'ready' })`)
+  await sleep(300)
+  const meter = await page.eval(`(async () => {
+    const H = window.__hands; let t = 100; const out = {}; const paint = () => new Promise((r) => setTimeout(r, 150)); H.tracker.running = true
+    const hand = (pinch, x = 0.6, y = 0.5) => ({ x, y, size: 0.2, roll: 0, pinch })
+    const look = (fn, n) => { for (let i = 0; i < n; i++) { t += 1 / 30; H.tracker.inject([fn(i)], t) } }
+    look(() => hand(0.62), 8); await paint(); out.openText = document.querySelector('.pc-pinch .pc-note').textContent; out.openNow = H.store.getState().pinch
+    // a hand whose pinch only reaches 0.5 (and opens to 1.0): the built-in guess never grabs, calibration learns it
+    look(() => hand(0.5), 8); out.grabbedBefore = window.__puppet.getState().grabbing
+    H.tracker.calibrator.start(t); look(() => hand(0.5), 1); out.step1 = H.store.getState().calStep
+    look(() => hand(0.5), 60); out.step2 = H.store.getState().calStep
+    look(() => hand(1.0), 60); out.step3 = H.store.getState().calStep
+    look((i) => hand(1.0, 0.6 + 0.3 * Math.sin(i / 8), 0.5 + 0.15 * Math.sin(i / 6)), 200)
+    out.done = H.store.getState().calStep; out.limits = H.driver.pinchLimits
+    look(() => hand(0.62), 10); look(() => hand(0.5), 10); out.grabbedAfter = window.__puppet.getState().grabbing; await paint()
+    out.pinchedText = document.querySelector('.pc-pinch .pc-note').textContent
+    look(() => hand(1.0), 10); out.released = window.__puppet.getState().grabbing
+    H.tracker.driver.releaseAll(); H.tracker.running = false; H.store.setState({ status: 'off', hands: 0, holdingBar: false, pinch: null }); localStorage.removeItem('puppetshow.handcal'); H.driver.calib = { spanX: 0.6, spanY: 0.36 }
+    return out })()`)
+  ok(meter.openNow === 0.62 && /0\.62/.test(meter.openText) && /under 0\.36/.test(meter.openText), `the card shows the live gap and where it grabs (${meter.openText})`)
+  ok(meter.grabbedBefore === 0, 'a hand that only closes to 0.50 does not grab under the built-in limits')
+  ok(meter.step1 === 'pinch' && meter.step2 === 'spread' && meter.step3 === 'sweep' && meter.done === 'done', `calibration goes pinch, open, sweep, done (${meter.step1}, ${meter.step2}, ${meter.step3}, ${meter.done})`)
+  ok(meter.limits.on > 0.5 && meter.limits.off > meter.limits.on, `it learns this hand's limits (grab under ${meter.limits.on.toFixed(2)}, let go over ${meter.limits.off.toFixed(2)})`)
+  ok(meter.grabbedAfter === 1 && /holding the bar/.test(meter.pinchedText) && meter.released === 0, `after that the same hand takes hold, the card says so, and opening lets go (${meter.pinchedText})`)
+  await card(page, null)
+  await page.eval(`window.__puppet.getState().letGo()`)
+
   // the show runs from the curtain to "The End" and puts everything back
   await page.eval(`window.__show.playShow()`)
   await sleep(300)

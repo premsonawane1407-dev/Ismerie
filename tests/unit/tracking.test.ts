@@ -53,21 +53,29 @@ const F = (X, Y, size, roll, pinch) => handFeatures(hand(X, Y, size, roll, pinch
   ok(lag < 0.07, `quick sweep: worst lag behind the hand is ${lag.toFixed(3)} picture heights (${(lag / 0.5 * 100).toFixed(0)}% of the sweep)`)
 }
 
-// 3. calibration
+// 3. calibration: the pinch (closed, then open), then the sweep
 {
+  const pose = (c, from, to, pinch) => { let k = from; for (; k < to; k += 1 / 30) c.feed(F(0.7, 0.5, 0.2, 0, pinch), k); return k }
+  const sweep = (c, from, to) => { let k = from; for (let i = 0; k < to; k += 1 / 30, i++) c.feed(F(0.7 + 0.25 * Math.sin(i / 8), 0.5 + 0.15 * Math.sin(i / 6), 0.2, 0, 0.9), k); return k }
   const c = new Calibrator(); c.start(0)
-  let t = 0
-  for (; t < 1.4; t += 1 / 30) c.feed(F(0.7, 0.5, 0.2, 0, 0.8), t)
-  ok(c.phase === 'sweep', 'a hand held up for a moment ends the hold step: ' + c.phase)
-  for (let k = 0; t < 7; t += 1 / 30, k++) c.feed(F(0.7 + 0.25 * Math.sin(k / 8), 0.5 + 0.15 * Math.sin(k / 6), 0.2, 0, 0.8), t)
+  let t = pose(c, 0, 1.8, 0.22)
+  ok(c.phase === 'spread', 'a pinch held for a moment ends the pinch step: ' + c.phase)
+  t = pose(c, t, 3.6, 0.95)
+  ok(c.phase === 'sweep', 'an open hand held for a moment ends the open step: ' + c.phase)
+  sweep(c, t, 9)
   ok(c.phase === 'done' && c.result && Math.abs(c.result.spanX - 0.5) < 0.05 && Math.abs(c.result.spanY - 0.3) < 0.05, 'a sweep of 0.5 by 0.3 is learned: ' + JSON.stringify(c.result))
-  const d = new Calibrator(); d.start(0); for (let tt = 0; tt < 8; tt += 1 / 30) d.feed(tt < 1.4 ? F(0.7, 0.5, 0.2, 0, 0.8) : null, tt)
+  ok(c.result && Math.abs(c.result.pinchOn - 0.51) < 0.03 && c.result.pinchOff > c.result.pinchOn + 0.08, 'and the pinch limits come from this hand (pinched 0.22, open 0.95): ' + JSON.stringify(c.result))
+  const d = new Calibrator(); d.start(0); for (let tt = 0; tt < 9; tt += 1 / 30) d.feed(tt < 3.6 ? F(0.7, 0.5, 0.2, 0, tt < 1.8 ? 0.22 : 0.95) : null, tt)
   ok(d.phase === 'failed', 'a hand that leaves in the sweep fails: ' + d.message)
-  const e = new Calibrator(); e.start(0); for (let tt = 0; tt < 8; tt += 1 / 30) e.feed(F(0.7 + 0.01 * Math.sin(tt), 0.5, 0.2, 0, 0.8), tt)
+  const e = new Calibrator(); e.start(0); let te = pose(e, 0, 1.8, 0.22); te = pose(e, te, 3.6, 0.95)
+  for (; te < 9; te += 1 / 30) e.feed(F(0.7 + 0.01 * Math.sin(te), 0.5, 0.2, 0, 0.9), te)
   ok(e.phase === 'failed' && /bigger/.test(e.message), 'a hand that barely moves fails: ' + e.message)
+  const g = new Calibrator(); g.start(0); pose(g, 0, 3.6, 0.8)
+  ok(g.phase === 'failed' && /tell your pinch/.test(g.message), 'a hand whose pinch never changes fails, and says why: ' + g.message.slice(0, 60))
   const h = new Calibrator(); h.start(0); for (let tt = 0; tt < 3; tt += 1 / 30) h.feed(null, tt)
-  ok(h.phase === 'hold', 'with no hand it waits in the hold step')
+  ok(h.phase === 'pinch', 'with no hand it waits in the first step')
 }
+
 
 // 4. the driver
 function rig() {
@@ -161,6 +169,19 @@ const run = (r, make, t0, secs, fps = 30) => { let t = t0; for (let i = 0; i < s
   ok(Math.abs(r.ctl.x) < 0.02 && before > 0.4, 'after a let-go in mid-pinch the bar stays let go (' + r.ctl.x.toFixed(3) + ', was ' + before.toFixed(2) + ')')
   t = run(r, (s) => [F(0.8 + 0.3 * Math.min(1, s / 0.5), 0.5, 0.2, 0, 0.15)], t, 1)
   ok(r.ctl.x > 0.4, 'and the hand carries on from there (' + r.ctl.x.toFixed(2) + ')')
+}
+
+// 3b. a driver with this person's own pinch limits takes hold where the built-in guess would not
+{
+  const r = rig(); r.d.calib = { spanX: 0.6, spanY: 0.36, pinchOn: 0.55, pinchOff: 0.75 }
+  let t = run(r, () => [F(0.5, 0.5, 0.2, 0, 0.45)], 0, 0.4)
+  ok(r.g().net === 1, 'with this hand\'s own limits a gap of 0.45 is a pinch and takes hold')
+  t = run(r, () => [F(0.5, 0.5, 0.2, 0, 0.8)], t, 0.4)
+  ok(r.g().net === 0, 'and 0.8 lets go')
+  ok(r.d.pinchLimits.on === 0.55 && r.d.pinchLimits.off === 0.75, 'the limits are readable, for the meter')
+  const d = rig()
+  run(d, () => [F(0.5, 0.5, 0.2, 0, 0.45)], 0, 0.4)
+  ok(d.g().net === 0 && d.d.pinchLimits.on === 0.36, 'under the built-in guess (0.36) the same gap is not a pinch')
 }
 
 done('tracking')
