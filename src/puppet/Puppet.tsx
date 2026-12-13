@@ -11,7 +11,7 @@ import { stringEnds } from '../strings/stringEnds'
 import { applyPose, setHandPose } from './applyPose'
 import { applyMarionette } from './applyMarionette'
 import { buildPuppet } from './buildPuppet'
-import { getIsmerieRig } from './ismerie/loader'
+import { getIsmerieRig } from './ismerie/current'
 import { setRig } from './rigRef'
 import { EXPRESSIONS, POSE_KEYS, REST_POSE, type ExprValues, type Pose } from './spec'
 

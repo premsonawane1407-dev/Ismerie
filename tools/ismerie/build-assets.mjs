@@ -363,6 +363,37 @@ const chinRowOf = (p) => {
 }
 
 /**
+ * Lines a face up with the master by the parts of a face that do not move with an expression (the nose and the skin round it), once the head
+ * and chin are on the master's. Two faces of one character drawn separately differ by a few pixels in where the nose sits on the head; lined
+ * up head to chin alone, the whole face seemed to jump by that much when one faded into another. Moves the picture, in place.
+ */
+function nudge(out, master) {
+  const w = out.width, h = out.height
+  const y0 = Math.round(h * 0.46), y1 = Math.round(h * 0.66), x0 = Math.round(w * 0.4), x1 = Math.round(w * 0.6)
+  const lum = (p, x, y) => { const i = (y * w + x) * 4; return 0.299 * p.data[i] + 0.587 * p.data[i + 1] + 0.114 * p.data[i + 2] }
+  let best = [0, 0], bestCost = Infinity
+  for (let dy = -9; dy <= 9; dy++) for (let dx = -9; dx <= 9; dx++) {
+    let sa = 0, sb = 0, n = 0
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { sa += lum(out, x - dx, y - dy); sb += lum(master, x, y); n++ }
+    const ma = sa / n, mb = sb / n
+    let cost = 0
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const d = lum(out, x - dx, y - dy) - ma - (lum(master, x, y) - mb); cost += d * d }
+    if (cost < bestCost) { bestCost = cost; best = [dx, dy] }
+  }
+  nudges.push(best)
+  const [dx, dy] = best
+  if (!dx && !dy) return
+  const copy = Buffer.from(out.data)
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const sx = x - dx, sy = y - dy, o = (y * w + x) * 4
+    if (sx < 0 || sy < 0 || sx >= w || sy >= h) { out.data[o + 3] = 0; continue }
+    const s = (sy * w + sx) * 4
+    out.data[o] = copy[s]; out.data[o + 1] = copy[s + 1]; out.data[o + 2] = copy[s + 2]; out.data[o + 3] = copy[s + 3]
+  }
+}
+const nudges = []
+
+/**
  * Registers a face to the master: stretched up and down so that the top of the head and the chin fall on the master's, moved sideways to
  * the master's centre, and given the master's outline. Faces drawn by hand, or by a generator, differ by a few percent in how long the head
  * is and where the eyes and mouth sit on it; lined up by their top alone, the features jumped by up to twenty pixels from one face to the
@@ -401,10 +432,37 @@ function register(p, master) {
       out.data[o + 3] = Math.round(a * 255)
     }
   }
+  nudge(out, master)
   // skin colour out past the face's own edge (the master's outline may reach a little further), then the master's outline
   bleed(out, 16)
   for (let i = 0; i < w * h; i++) out.data[i * 4 + 3] = master.data[i * 4 + 3]
+  keepHead(out, master)
   return out
+}
+
+/** 0 to 1, smoothly: 1 inside the rectangle, falling to 0 at `feather` pixels outside it (rounded corners). */
+function softBox(x, y, x0, y0, x1, y1, feather, radius = 0) {
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hx = (x1 - x0) / 2 - radius, hy = (y1 - y0) / 2 - radius
+  const dx = Math.max(0, Math.abs(x - cx) - hx), dy = Math.max(0, Math.abs(y - cy) - hy)
+  const d = Math.hypot(dx, dy) - radius
+  const u = Math.min(1, Math.max(0, 1 - d / feather))
+  return u * u * (3 - 2 * u)
+}
+
+/**
+ * The head is the same head in every face. Only the brows, the eyes, the nose, the cheeks and the mouth change with a mood; the outline,
+ * the ears, the forehead and the edge of the cheeks and jaw are the master's, copied over, so that when one face fades into another the
+ * edge does not shimmer, no stray hair colour from a source picture shows on the skin, and nothing but the expression moves.
+ */
+function keepHead(out, master) {
+  const w = out.width, h = out.height
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const o = (y * w + x) * 4
+    if (master.data[o + 3] === 0) continue
+    const px = x / w * 256, py = y / h * 264 // in the master's own pixels
+    const wt = Math.max(softBox(px, py, 42, 90, 214, 242, 22, 26), softBox(px, py, 26, 90, 230, 116, 16, 6))
+    for (let c = 0; c < 3; c++) out.data[o + c] = master.data[o + c] * (1 - wt) + out.data[o + c] * wt
+  }
 }
 
 // the blink sheet first: its faces are the master
@@ -415,7 +473,23 @@ function register(p, master) {
   // the open-eyed face is the master; the other four are registered to it like all the rest
   save('blink-0', faceOnly(trim(cut(s, fs[0], { open: 0 }))))
   const m0 = parts['blink-0']
-  fs.slice(1).forEach((c, i) => save('blink-' + (i + 1), register(faceOnly(trim(cut(s, c, { open: 0 }))), m0)))
+  // the other four are the eyes closing. They are kept only as strips across the eyes (the lids and what is round them), to lay over whichever
+  // face is showing: the mouth and the brows then stay as the mood has them, and she blinks in every mood
+  const LID = { x0: 22, y0: 112, x1: 234, y1: 176 }
+  fs.slice(1).forEach((c, i) => {
+    const f = register(faceOnly(trim(cut(s, c, { open: 0 }))), m0)
+    const sw = LID.x1 - LID.x0, sh = LID.y1 - LID.y0
+    const strip = { width: sw, height: sh, data: Buffer.alloc(sw * sh * 4) }
+    for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
+      const o = (y * sw + x) * 4, q = ((y + LID.y0) * f.width + x + LID.x0) * 4
+      strip.data[o] = f.data[q]; strip.data[o + 1] = f.data[q + 1]; strip.data[o + 2] = f.data[q + 2]
+      // across the eyes in full, fading away at the top (under the brows), the bottom (the cheeks) and the two ends
+      const wt = softBox(x + LID.x0, y + LID.y0, 36, 121, 220, 163, 12, 8) * Math.min(1, f.data[q + 3] / 255 * 4)
+      strip.data[o + 3] = Math.round(255 * wt)
+    }
+    save('lids-' + (i + 1), strip)
+    manifest['lids-' + (i + 1)].at = [LID.x0, LID.y0]
+  })
 }
 const master = parts['blink-0']
 const conformed = (p) => register(faceOnly(p), master)

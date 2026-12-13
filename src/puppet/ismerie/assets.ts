@@ -11,6 +11,8 @@ export interface PartInfo {
   h: number
   /** Rivet holes, a wrist, an ankle: top to bottom. */
   holes?: Joint[]
+  /** For the eyelid strips: where the strip's top left pixel sits on the face picture. */
+  at?: [number, number]
   /** On the faces: the row of the picture where the eye line falls (they share one top and one width). */
   eyeY?: number
 }

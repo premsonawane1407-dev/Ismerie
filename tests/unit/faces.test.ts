@@ -8,7 +8,7 @@ ok(facePath(GENTLE, 'face-surprise').join() === [GENTLE, 'mouth-1', 'mouth-2', '
 ok(facePath(GENTLE, 'face-curious').includes('gaze-2'), 'and curious by the gaze stages')
 ok(facePath(GENTLE, 'face-delight').includes('smile-3'), 'and delight by the smile stages: ' + facePath(GENTLE, 'face-delight').join(' > '))
 ok(facePath(GENTLE, 'face-thoughtful').includes('smile-0'), 'and thoughtful by the flat-lipped smile')
-ok(facePath('face-curious', 'blink-3').length <= 4, 'a closed-mouth mood blinks from where it is, not by way of the gentle smile: ' + facePath('face-curious', 'blink-3').join(' > '))
+ok(FACE_EDGES.every(([a, b]) => !a.startsWith('blink') && !b.startsWith('blink')), 'a blink is not a stage between faces (it is the eyelids over the face that shows), so no mood has to turn into another to blink')
 ok(facePath('face-surprise', 'face-thoughtful').includes(GENTLE), 'moods with nothing between them pass through the gentle smile')
 ok(facePath('nowhere', 'face-surprise').length === 2, 'a face with no route is joined directly, so a missing stage never strands her')
 ok(FACE_EDGES.every(([a, b]) => a !== b), 'no face is joined to itself')
@@ -59,20 +59,6 @@ ok(FACE_EDGES.every(([a, b]) => a !== b), 'no face is joined to itself')
   }
   ok(s.current === 'face-curious', 'a new goal part-way is reached: ' + path.join(' > '))
   ok(path.includes(heading) || s.current === 'face-curious', `and the step it was on (${heading}) was finished first, not dropped`)
-}
-{
-  // a blink: the stages go down and come back, and the face returns to where it was
-  const s = new FaceSequencer('face-curious')
-  const shown: string[] = []
-  const frames = [0, 0.25, 0.5, 0.75, 1, 0.75, 0.5, 0.25, 0, 0, 0]
-  for (const b of frames) {
-    s.setGoal(b < 0.12 ? 'face-curious' : 'blink-' + Math.min(4, Math.round(b * 4)))
-    s.update(1 / 24)
-    shown.push(s.current)
-  }
-  ok(shown.includes('blink-3') || shown.includes('blink-4'), 'a blink reaches the shut stages: ' + shown.join(' '))
-  ok(shown.at(-1) === 'face-curious' || shown.at(-2) === 'face-curious', 'and the face comes back to what it was: ' + shown.at(-1))
-  ok(shown.every((n) => !n.startsWith('mouth') && !n.startsWith('gaze')), 'a blink never wanders through the mouth or gaze stages')
 }
 {
   // a fade is smooth: within each step it rises from 0 to 1 and never goes backwards

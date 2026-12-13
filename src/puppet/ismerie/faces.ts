@@ -1,8 +1,8 @@
 /**
- * Which painted face follows which. The sheets hold more than the six moods: stages between a gentle smile and surprise (the mouth
- * opening and the eyes widening), between a gentle smile and a curious look (a brow rising, a glance to the side), and the blink
- * (open to shut). A change of mood walks along those stages, one frame after another and each faded into the next, so a face never
- * jumps from one mood to another and a blink never jumps from a face to a different face.
+ * Which painted face follows which. The sheets hold more than the moods: stages between a gentle smile and surprise (the mouth
+ * opening and the eyes widening), between a gentle smile and a curious look (a brow rising, a glance to the side), and between a gentle
+ * smile and delight. A change of mood walks along those stages, one frame after another and each faded into the next, so a face never
+ * jumps from one mood to another. (A blink is not one of them: it is the eyelids laid over the face that is showing, see build.ts.)
  */
 export const GENTLE = 'face-gentleSmile'
 
@@ -12,9 +12,6 @@ export const FACE_EDGES: readonly (readonly [string, string])[] = [
   [GENTLE, 'mouth-1'], ['mouth-1', 'mouth-2'], ['mouth-2', 'mouth-3'], ['mouth-3', 'mouth-4'], ['mouth-4', 'face-surprise'],
   // a gentle smile to curious: a brow rises, the eyes glance aside
   [GENTLE, 'gaze-1'], ['gaze-1', 'gaze-2'], ['gaze-2', 'gaze-3'], ['gaze-3', 'gaze-4'], ['gaze-4', 'face-curious'],
-  // the blink, from open to shut; the moods with a closed mouth can blink from where they are
-  [GENTLE, 'blink-1'], ['blink-1', 'blink-2'], ['blink-2', 'blink-3'], ['blink-3', 'blink-4'],
-  ['face-curious', 'blink-1'], ['face-thoughtful', 'blink-1'], ['face-reading', 'blink-2'], ['face-reading', 'blink-3'],
   // a gentle smile to delight: the smile widens, the lips part, then a laugh
   [GENTLE, 'smile-1'], ['smile-1', 'smile-2'], ['smile-2', 'smile-3'], ['smile-3', 'smile-4'], ['smile-4', 'face-delight'],
   // thoughtful: a flat-lipped smile between it and the gentle one
@@ -29,18 +26,14 @@ for (const [a, b] of FACE_EDGES) {
   NEIGHBOURS.set(b, [...(NEIGHBOURS.get(b) ?? []), a])
 }
 
-/**
- * The fewest steps from one face to another, both ends included. The blink's stages are only used to blink (or to come back from a
- * blink): a change of mood never goes by way of them. Faces with no route are joined directly.
- */
+/** The fewest steps from one face to another, both ends included. Faces with no route are joined directly. */
 export function facePath(from: string, to: string): string[] {
   if (from === to) return [from]
-  const blinking = from.startsWith('blink') || to.startsWith('blink')
   const came = new Map<string, string>([[from, '']])
   const queue = [from]
   for (let i = 0; i < queue.length; i++) {
     for (const n of NEIGHBOURS.get(queue[i]) ?? []) {
-      if (came.has(n) || (!blinking && n.startsWith('blink'))) continue
+      if (came.has(n)) continue
       came.set(n, queue[i])
       if (n === to) {
         const path = [to]
@@ -53,8 +46,8 @@ export function facePath(from: string, to: string): string[] {
   return [from, to]
 }
 
-/** A step along the blink is quick (a whole blink lasts a quarter of a second); a step between moods is a little slower. */
-const hopTime = (a: string, b: string) => (a.startsWith('blink') || b.startsWith('blink') ? 0.034 : 0.06)
+/** How long one step from a face to the next takes. */
+const hopTime = () => 0.06
 
 const smooth = (t: number) => t * t * (3 - 2 * t)
 
@@ -102,7 +95,7 @@ export class FaceSequencer {
         if (n === undefined) break
         this.next = n
         this.t = 0
-        this.hop = hopTime(this.current, n) / this.pace
+        this.hop = hopTime() / this.pace
         changed = true
       }
       const need = (1 - this.t) * this.hop

@@ -79,15 +79,26 @@ await withStage({ name: 'ismerie', ready: '!!window.__look && !!window.__puppet 
     return { pictures: seen.size, partway } })()`)
   ok(fade.pictures >= 4, `a change of mood shows the stages painted between the two faces (${fade.pictures} different pictures)`)
   ok(fade.partway >= 3, `and fades from one to the next (a fade was caught part-way in ${fade.partway} frames)`)
-  // a blink: the eyes go through the stages and the face returns
+  // a blink: eyelids over the face that shows. The face itself does not change, in any mood, and the lids come and go
   const blink = await page.eval(`(async () => {
-    window.__puppet.getState().setExpr('gentleSmile'); window.__step(1, 30)
-    const r = window.__scene.getObjectByName('librarian-textured'); const [base] = r.getObjectByName('face').children
-    const before = base.material.map.uuid; const seen = new Set()
-    for (const v of [0.25, 0.5, 0.75, 1, 0.75, 0.5, 0.25, 0, 0, 0]) { window.__holdBlink(v); window.__step(0.045, 60); seen.add(base.material.map.uuid) }
+    const out = []
+    for (const mood of ['thoughtful', 'surprise', 'gentleSmile']) {
+      window.__puppet.getState().setExpr(mood); window.__step(1, 30)
+      const r = window.__scene.getObjectByName('librarian-textured'); const [base, over, lidA, lidB] = r.getObjectByName('face').children
+      const face = base.material.map.uuid; const seen = new Set(); let faceChanged = false, shut = false
+      window.__holdBlink(0); window.__step(0.1, 60); const openHidden = !lidA.visible && !lidB.visible
+      for (const v of [0.25, 0.5, 0.75, 1, 0.75, 0.5, 0.25]) {
+        window.__holdBlink(v); window.__step(0.045, 60)
+        if (base.material.map.uuid !== face) faceChanged = true
+        for (const l of [lidA, lidB]) if (l.visible) seen.add(l.material.map.uuid)
+        if (v === 1 && lidB.visible && lidB.material.opacity > 0.99) shut = true
+      }
+      window.__holdBlink(0); window.__step(0.2, 60)
+      out.push({ mood, stages: seen.size, faceChanged, openHidden, shut, backOpen: !lidA.visible && !lidB.visible })
+    }
     window.__holdBlink(NaN); window.__step(0.5, 30)
-    return { stages: seen.size, back: base.material.map.uuid === before } })()`)
-  ok(blink.stages >= 4 && blink.back, `a blink goes down through the stages and comes back to the same face (${blink.stages} pictures, back: ${blink.back})`)
+    return out })()`)
+  for (const r of blink) ok(r.stages >= 4 && !r.faceChanged && r.openHidden && r.shut && r.backOpen, `a blink in the ${r.mood} mood goes down through the lid stages over the same face, shuts, and opens again (${r.stages} stages; face changed: ${r.faceChanged}; shut: ${r.shut})`)
 
   // the strings, the moves and the show work on her unchanged: a move plays, and the whole show runs to the end
   await page.eval(`window.__puppet.setState({ mode: 'strings' }); window.__puppet.getState().letGo(); window.__show.playShow()`)
