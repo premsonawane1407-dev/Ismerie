@@ -27,6 +27,5 @@ docs/PROJECT_AUDIT.md
 # MediaPipe runtime, copied from node_modules by tools/copy-mediapipe.mjs
 public/mediapipe/wasm/
 
-# the textured puppet's cut-out pictures, made from the private reference sheets by tools/ismerie/build-assets.mjs
-# (not committed until the owner says the pictures may be published)
-public/ismerie/
+# (the textured puppet's cut-out pictures in public/ismerie/ ARE committed, by the owner's say-so: only the pictures the app draws with.
+# The sheets they are cut from stay private in references/, which is ignored above.)

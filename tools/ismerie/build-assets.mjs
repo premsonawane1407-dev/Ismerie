@@ -295,7 +295,8 @@ const cut = (sheet, c, opts) => cutOut(sheet.img, sheet.label, c.id, c, opts)
   const strips = pieces(s, (c) => c.area > 20000 && c.y0 < 120 && c.y1 < 540, (a, b) => cx(a) - cx(b))
   if (strips.length !== 7) throw new Error('expected 7 skirt pieces, found ' + strips.length)
   const names = ['skirt-1', 'skirt-2', 'skirt-3', 'skirt-center', 'skirt-5', 'skirt-6', 'skirt-7']
-  strips.forEach((c, i) => save(names[i], fitWidth(trim(cut(s, c)), i === 3 ? 360 : 200)))
+  // only the whole skirt (the fourth) is used; the six narrow strips on the sheet are not (the lining is cut from the whole skirt's picture)
+  strips.forEach((c, i) => { if (i === 3) save(names[i], fitWidth(trim(cut(s, c)), 360)) })
   const legs = pieces(s, (c) => c.area > 20000 && c.y0 > 530 && c.y0 < 580, (a, b) => cx(a) - cx(b))
   const shoes = pieces(s, (c) => c.area > 5000 && c.y0 > 990, (a, b) => cx(a) - cx(b))
   if (legs.length !== 2 || shoes.length !== 2) throw new Error('expected 2 legs and 2 shoes')
@@ -505,7 +506,8 @@ const conformed = (p) => register(faceOnly(p), master)
   const s = sheetOf('mouths')
   const fs = pieces(s, (c) => c.area > 40000, (a, b) => cx(a) - cx(b))
   if (fs.length !== 5) throw new Error('expected 5 mouth-stage faces, found ' + fs.length)
-  fs.forEach((c, i) => save('mouth-' + i, conformed(trim(cut(s, c, { open: 0 })))))
+  // the first is the gentle smile again (already the base face), so only the four stages after it are kept
+  fs.forEach((c, i) => { if (i > 0) save('mouth-' + i, conformed(trim(cut(s, c, { open: 0 })))) })
 }
 // the gaze-and-brow faces: from a gentle smile to a raised brow and a sideways glance. Two pairs on this sheet touch, so they are split
 {
@@ -530,7 +532,8 @@ const conformed = (p) => register(faceOnly(p), master)
   }
   out.sort((a, b) => a.x0 - b.x0)
   if (out.length !== 5) throw new Error('expected 5 gaze faces, found ' + out.length)
-  out.forEach((c, i) => save('gaze-' + i, conformed(trim(cut(s, c, { open: 0 })))))
+  // as with the mouth stages, the first is the gentle smile again
+  out.forEach((c, i) => { if (i > 0) save('gaze-' + i, conformed(trim(cut(s, c, { open: 0 })))) })
 }
 
 // where the eye line falls on the faces (they all share the same top and width): the middle of the dark liner, from the master face

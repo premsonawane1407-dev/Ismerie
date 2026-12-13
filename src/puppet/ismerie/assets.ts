@@ -61,6 +61,7 @@ export async function loadIsmerieAssets(): Promise<IsmerieAssets> {
           loader.load(
             BASE + name + '.png',
             (t) => {
+              t.name = name
               t.colorSpace = SRGBColorSpace
               t.anisotropy = 8
               t.minFilter = LinearMipmapLinearFilter

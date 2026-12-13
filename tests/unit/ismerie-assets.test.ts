@@ -56,7 +56,7 @@ if (!existsSync(dir + 'manifest.json')) {
     return { eyeY: ey / en, mouthY: my / mn }
   }
   const fm = feat(m)
-  ok(names.length >= 22, `all the faces are there (${names.length})`)
+  ok(names.length >= 20, `all the faces are there (${names.length})`)
   for (const n of names) {
     const p = pics[n]
     ok(p.width === m.width && p.height === m.height, `${n}: the same size as the master (${p.width}x${p.height})`)
