@@ -4,12 +4,14 @@ import { pauseShow, playShow, resumeShow } from '../performance/instance'
 import { useDirector } from '../state/director'
 import { useProps } from '../state/props'
 import { useQuality, type QualityChoice } from '../state/quality'
+import { useLook, type Look } from '../state/look'
 import { HandsCard } from './HandsCard'
 import { useTracking } from '../state/tracking'
 import { Icon } from './Icons'
 import { ShowCard } from './ShowControls'
 import './playControls.css'
 
+const LOOK_LABEL: Record<Look, string> = { paper: 'Paper cut-out', textured: 'Textured' }
 const QUALITY_LABEL: Record<QualityChoice, string> = { auto: 'Auto', high: 'High', medium: 'Medium', low: 'Low' }
 const CADENCE_LABEL: Record<Cadence, string> = { smooth: 'Smooth', handmade: 'Handmade', stopMotion: 'Stop-motion' }
 const CADENCE_NOTE: Record<Cadence, string> = {
@@ -24,6 +26,7 @@ export function PlayControls() {
   const showRig = usePuppet((s) => s.showRig)
   const help = usePuppet((s) => s.help)
   const closeIn = usePuppet((s) => s.closeIn)
+  const superClose = usePuppet((s) => s.superClose)
   const moves = usePuppet((s) => s.moves)
   const showCard = usePuppet((s) => s.show)
   const handsCard = usePuppet((s) => s.hands)
@@ -31,6 +34,9 @@ export function PlayControls() {
   const showState = useDirector((s) => s.state)
   const playing = usePuppet((s) => s.playing)
   const cadence = usePuppet((s) => s.cadence)
+  const look = useLook((s) => s.look)
+  const lookStatus = useLook((s) => s.status)
+  const lookMessage = useLook((s) => s.message)
   const quality = useQuality((s) => s.choice)
   const tier = useQuality((s) => s.tier)
   const notice = useQuality((s) => s.notice)
@@ -89,7 +95,10 @@ export function PlayControls() {
               <kbd>P</kbd> plays, pauses or goes on with the show · <kbd>Space</kbd> lets go (and ends the show)
             </li>
             <li>
-              <kbd>C</kbd> closes in · <kbd>M</kbd> moves · <kbd>H</kbd> this card
+              <kbd>C</kbd> closes in · <kbd>B</kbd> comes right in on her and follows her · <kbd>M</kbd> moves · <kbd>H</kbd> this card
+            </li>
+            <li>
+              <kbd>V</kbd> switches her between the paper and the textured design
             </li>
           </ul>
         </section>
@@ -118,6 +127,15 @@ export function PlayControls() {
             ))}
           </div>
           <p className="pc-note">{CADENCE_NOTE[cadence]} Hold the bar and she answers your hand.</p>
+          <h3>Her design</h3>
+          <div className="pc-seg" role="group" aria-label="Her design">
+            {(Object.keys(LOOK_LABEL) as Look[]).map((l) => (
+              <button key={l} aria-pressed={l === look} aria-busy={l === 'textured' && lookStatus === 'loading'} onClick={() => useLook.getState().setLook(l)}>
+                {LOOK_LABEL[l]}
+              </button>
+            ))}
+          </div>
+          <p className="pc-note">{lookStatus === 'loading' ? 'Fetching the textured librarian…' : look === 'textured' ? 'The painted, textured Ismerie. Press V to go back to paper.' : 'The cut-paper librarian. Press V for the textured Ismerie.'}</p>
           <h3>Picture</h3>
           <div className="pc-seg pc-four" role="group" aria-label="Picture quality">
             {(Object.keys(QUALITY_LABEL) as QualityChoice[]).map((c) => (
@@ -137,6 +155,11 @@ export function PlayControls() {
             </button>
           </div>
         </section>
+      )}
+      {lookStatus === 'error' && lookMessage && (
+        <div className="pc-toast" role="status">
+          {lookMessage}
+        </div>
       )}
       {notice && (
         <div className="pc-toast" role="status">
@@ -171,7 +194,13 @@ export function PlayControls() {
         <button className="ib" onClick={() => toggle('closeIn')} aria-pressed={closeIn} aria-label={closeIn ? 'Pull back' : 'Close in'} title={closeIn ? 'Pull back (C)' : 'Close in (C)'}>
           <Icon name={closeIn ? 'zoomOut' : 'zoomIn'} />
         </button>
+        <button className="ib" onClick={() => toggle('superClose')} aria-pressed={superClose} aria-label={superClose ? 'Pull back from super close' : 'Super close on her'} title={superClose ? 'Pull back from super close (B)' : 'Super close on her (B)'}>
+          <Icon name="expand" />
+        </button>
         <span className="pc-sep" aria-hidden="true" />
+        <button className="ib" onClick={() => useLook.getState().toggle()} aria-pressed={look === 'textured'} aria-busy={lookStatus === 'loading'} aria-label={look === 'textured' ? 'Switch her to the paper design' : 'Switch her to the textured design'} title={look === 'textured' ? 'Textured design: switch to paper (V)' : 'Paper design: switch to textured (V)'}>
+          <Icon name="swatch" />
+        </button>
         <button className="ib" onClick={letGo} aria-label="Let go of the strings" title="Let go (Space)">
           <Icon name="reset" />
         </button>

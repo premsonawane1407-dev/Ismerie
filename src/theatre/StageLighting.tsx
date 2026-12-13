@@ -1,8 +1,9 @@
 import { Environment, Lightformer } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
-import { Light, Object3D } from 'three'
+import { Light, Object3D, SpotLight } from 'three'
 import { QUALITY, useQuality } from '../state/quality'
+import { studioAmount, studioFocus } from '../engine/studio'
 import { useStage } from '../state/stage'
 
 const ENV = 0.35
@@ -32,13 +33,22 @@ export function StageLighting() {
   }, [])
   // every light a cue can dim: the fill, the key spot, the rims, the house fill and the practicals
   const lights = [useDimmed(0.85), useDimmed(4.4, true), useDimmed(1.1), useDimmed(0.8), useDimmed(0.55), useDimmed(0.9), useDimmed(1.0), useDimmed(1.0)]
-  const last = useRef({ house: 1, spot: 1 })
+  const last = useRef({ house: 1, spot: 1, studio: 0, x: 0, y: 0 })
   useFrame(({ scene }) => {
     const { house, spot } = useStage.getState()
-    if (house === last.current.house && spot === last.current.spot) return
-    last.current = { house, spot }
-    for (const l of lights) if (l.ref.current) l.ref.current.intensity = l.base * (l.isKey ? spot : house)
-    scene.environmentIntensity = ENV * house
+    const s = studioAmount()
+    const f = studioFocus()
+    // the studio mood: the room dims, the key light narrows and softens and rests on her (the cues still set the level underneath)
+    if (house === last.current.house && spot === last.current.spot && Math.abs(s - last.current.studio) < 0.001 && (s === 0 || (Math.abs(f.x - last.current.x) < 0.002 && Math.abs(f.y - last.current.y) < 0.002))) return
+    last.current = { house, spot, studio: s, x: f.x, y: f.y }
+    for (const l of lights) if (l.ref.current) l.ref.current.intensity = l.base * (l.isKey ? spot * (1 + 0.3 * s) : house * (1 - 0.8 * s))
+    scene.environmentIntensity = ENV * house * (1 - 0.7 * s)
+    const key = lights[1].ref.current as SpotLight | null
+    if (key) {
+      key.angle = 0.34 - 0.13 * s
+      key.penumbra = 0.65 + 0.32 * s
+    }
+    keyTarget.position.set(f.x * s, 0.85 + (f.y - 0.85) * s, -0.5 + 0.2 * s)
   })
 
   return (

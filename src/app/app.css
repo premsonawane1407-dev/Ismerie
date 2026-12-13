@@ -46,3 +46,39 @@
   white-space: nowrap;
   border: 0;
 }
+
+/* The studio mood (see engine/studio.ts): the edges and corners of the picture go dark and soft while the camera is right in on her. */
+.studio-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: var(--studio, 0);
+  visibility: visible;
+}
+
+.studio-blur,
+.studio-dark {
+  position: absolute;
+  inset: 0;
+}
+
+/* the soft edge: the picture behind is blurred, more and more towards the edges, and not at all in the middle */
+.studio-blur {
+  -webkit-backdrop-filter: blur(9px);
+  backdrop-filter: blur(9px);
+  -webkit-mask-image: radial-gradient(ellipse 62% 70% at 50% 50%, transparent 42%, rgba(0, 0, 0, 0.55) 70%, #000 100%);
+  mask-image: radial-gradient(ellipse 62% 70% at 50% 50%, transparent 42%, rgba(0, 0, 0, 0.55) 70%, #000 100%);
+}
+
+/* the dark: a broad, soft fall-off to near black in the corners */
+.studio-dark {
+  background: radial-gradient(ellipse 66% 74% at 50% 50%, rgba(5, 3, 4, 0.12) 0%, rgba(5, 3, 4, 0.16) 24%, rgba(5, 3, 4, 0.58) 58%, rgba(5, 3, 4, 0.92) 100%);
+}
+
+/* the controls and cards stay above the veil, clear and unblurred */
+.pc-dock,
+.pp-tab,
+.pp-panel {
+  z-index: 3;
+}

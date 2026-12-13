@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
  * The small icons of the controls, drawn here as plain strokes and fills on a 20 by 20 grid (no icon font, no image files).
  * They are decoration: every button that carries one also has its own accessible name.
  */
-export type IconName = 'play' | 'pause' | 'sliders' | 'hand' | 'dancer' | 'zoomIn' | 'zoomOut' | 'reset' | 'help' | 'book' | 'puppet' | 'close' | 'camera'
+export type IconName = 'play' | 'pause' | 'sliders' | 'hand' | 'dancer' | 'zoomIn' | 'zoomOut' | 'reset' | 'help' | 'book' | 'puppet' | 'close' | 'camera' | 'swatch' | 'expand'
 
 const SHAPES: Record<IconName, ReactNode> = {
   play: <path d="M7 4.6v10.8l8.6-5.4z" fill="currentColor" stroke="none" />,
@@ -67,6 +67,13 @@ const SHAPES: Record<IconName, ReactNode> = {
     </>
   ),
   close: <path d="M5.4 5.4l9.2 9.2M14.6 5.4l-9.2 9.2" />,
+  expand: <path d="M3.6 7.4V3.6h3.8M12.6 3.6h3.8v3.8M16.4 12.6v3.8h-3.8M7.4 16.4H3.6v-3.8" />,
+  swatch: (
+    <>
+      <rect x="3.4" y="3.4" width="9.2" height="9.2" rx="2.2" />
+      <rect x="7.4" y="7.4" width="9.2" height="9.2" rx="2.2" />
+    </>
+  ),
   camera: (
     <>
       <rect x="3" y="6" width="10.4" height="8" rx="2" />

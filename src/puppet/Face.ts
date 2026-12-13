@@ -76,7 +76,8 @@ function mouthPolys(m: MouthSpec) {
 
 export interface FaceRig {
   group: Group
-  setExpression: (e: ExprValues, blink?: number) => void
+  /** `dt` is the time since the last call, for faces that change by stages (the textured librarian's). */
+  setExpression: (e: ExprValues, blink?: number, dt?: number) => void
 }
 
 interface EyeParts {

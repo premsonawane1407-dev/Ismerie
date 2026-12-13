@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { disposeObject } from '../engine/disposal'
 import { reducedMotion } from '../engine/motion'
 import { paperStepped } from '../engine/paperClock'
+import { useLook } from '../state/look'
 import { usePuppet, type Cadence } from '../state/puppet'
 import { PUPPET_ORIGIN } from '../theatre/stageConfig'
 import { getMarionette } from '../rig/instance'
@@ -10,6 +11,7 @@ import { stringEnds } from '../strings/stringEnds'
 import { applyPose, setHandPose } from './applyPose'
 import { applyMarionette } from './applyMarionette'
 import { buildPuppet } from './buildPuppet'
+import { getIsmerieRig } from './ismerie/loader'
 import { setRig } from './rigRef'
 import { EXPRESSIONS, POSE_KEYS, REST_POSE, type ExprValues, type Pose } from './spec'
 
@@ -28,7 +30,9 @@ const BLINK_TIME = 0.26
 const blinkCurve = (ph: number) => (ph < 0.38 ? Math.sin((Math.PI / 2) * (ph / 0.38)) : Math.cos((Math.PI / 2) * ((ph - 0.38) / 0.62)))
 
 /** `?blink=0..1` holds the eyes at that blink amount, for checking the lid shapes. */
-const HOLD_BLINK = typeof window === 'undefined' ? NaN : parseFloat(new URLSearchParams(window.location.search).get('blink') ?? '')
+let holdBlink = typeof window === 'undefined' ? NaN : parseFloat(new URLSearchParams(window.location.search).get('blink') ?? '')
+// development only: hold the eyes at a blink amount from the console or a test (NaN lets her blink on her own)
+if (import.meta.env.DEV && typeof window !== 'undefined') (window as unknown as { __holdBlink: (v: number) => void }).__holdBlink = (v) => (holdBlink = v)
 
 
 /**
@@ -36,14 +40,17 @@ const HOLD_BLINK = typeof window === 'undefined' ? NaN : parseFloat(new URLSearc
  * 24 times a second with a little timing irregularity); the targets are eased smoothly. Reduced motion forces smooth.
  */
 export function Puppet() {
-  const rig = useMemo(() => buildPuppet(), [])
+  const paper = useMemo(() => buildPuppet(), [])
+  // the textured librarian is built the first time she is asked for; until then, and if her pictures are missing, the paper one stays
+  const look = useLook((s) => s.look)
+  const ready = useLook((s) => s.status === 'ready')
+  const textured = ready ? getIsmerieRig() : null
+  const rig = look === 'textured' && textured ? textured : paper
   useEffect(() => {
     setRig(rig)
-    return () => {
-      setRig(null)
-      disposeObject(rig.root)
-    }
+    return () => setRig(null)
   }, [rig])
+  useEffect(() => () => disposeObject(paper.root), [paper])
 
   const cur = useRef<Pose>({ ...REST_POSE })
   const curExpr = useRef<ExprValues>({ ...EXPRESSIONS.gentleSmile })
@@ -116,8 +123,8 @@ export function Puppet() {
         } else blinkAmt = blinkCurve(ph)
       }
     }
-    if (!Number.isNaN(HOLD_BLINK)) blinkAmt = HOLD_BLINK
-    rig.face.setExpression(e, blinkAmt)
+    if (!Number.isNaN(holdBlink)) blinkAmt = holdBlink
+    rig.face.setExpression(e, blinkAmt, d)
 
     // loose locks sway a little
     rig.hair.lockL.rotation.z = idle ? Math.sin(t * 1.3) * 0.05 + headYaw * 0.15 : 0
@@ -132,5 +139,11 @@ export function Puppet() {
     paperStepped()
   })
 
-  return <primitive object={rig.root} position={PUPPET_ORIGIN as unknown as [number, number, number]} />
+  const at = PUPPET_ORIGIN as unknown as [number, number, number]
+  return (
+    <>
+      <primitive object={paper.root} position={at} visible={rig === paper} />
+      {textured && <primitive object={textured.root} position={at} visible={rig === textured} />}
+    </>
+  )
 }

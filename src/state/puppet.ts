@@ -34,6 +34,8 @@ interface PuppetState {
   help: boolean
   /** The camera has moved in on the bar and the puppet, so the handles are big enough to take hold of. */
   closeIn: boolean
+  /** The camera has come right in on her, whole and large, and follows her about the stage. Takes the place of `closeIn` while it is on. */
+  superClose: boolean
   /** A shove request: each one bumps `id`, so the sim can tell a new shove from an old one. */
   shove: { id: number; vx: number; vz: number }
   expr: ExpressionName
@@ -60,7 +62,7 @@ interface PuppetState {
   setExpr: (e: ExpressionName) => void
   setHand: (side: 'L' | 'R', p: HandPose) => void
   preset: (name: string) => void
-  toggle: (k: 'autoTurn' | 'idle' | 'panelOpen' | 'showRig' | 'help' | 'closeIn' | 'moves' | 'show' | 'hands') => void
+  toggle: (k: 'autoTurn' | 'idle' | 'panelOpen' | 'showRig' | 'help' | 'closeIn' | 'superClose' | 'moves' | 'show' | 'hands') => void
 }
 
 const CARDS: readonly string[] = ['help', 'moves', 'show', 'hands']
@@ -79,6 +81,7 @@ export const usePuppet = create<PuppetState>((set) => ({
   grabbing: 0,
   help: false,
   closeIn: false,
+  superClose: false,
   shove: { id: 0, vx: 0, vz: 0 },
   expr: EXPRESSION_NAMES[0],
   handL: 'relaxed',

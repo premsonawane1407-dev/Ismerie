@@ -79,7 +79,13 @@ const walk = (d) => {
 }
 walk(dist)
 ok(!all.some((f) => /reference|idea\.txt|lesgo|character appearance/i.test(f)), 'no reference file is in the build')
-ok(all.length < 40, `the build is a small set of files (${all.length})`)
+// the textured librarian's pictures (optional, fetched only when she is asked for) are counted apart from the game itself
+const textured = all.filter((f) => /[\\/]ismerie[\\/]/.test(f))
+const game = all.filter((f) => !textured.includes(f))
+ok(game.length < 40, `the build is a small set of files (${game.length}, besides the textured pictures)`)
+const texturedBytes = textured.reduce((a, f) => a + statSync(f).size, 0)
+ok(texturedBytes < 6 * 1024 * 1024, `the textured librarian's pictures, if present, are under 6 MB (${textured.length} files, ${(texturedBytes / 1048576).toFixed(1)} MB)`)
+ok(!game.some((f) => /ismerie/i.test(f) && !textured.includes(f)), 'and nothing else in the build mentions them')
 
 console.log(`budget: ${passed} passed, ${failed} failed`)
 process.exit(failed ? 1 : 0)

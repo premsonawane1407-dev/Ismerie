@@ -27,12 +27,12 @@ await withStage({ name: 'a11y' }, async ({ page, ok }) => {
   // the keyboard: Tab reaches the dock's buttons in order, with a visible ring; the state is told
   await page.eval(`document.activeElement && document.activeElement.blur()`)
   const order = []
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 16 && !(order.at(-1)?.name ?? '').startsWith('Pose the puppet'); i++) {
     await page.key('Tab')
     order.push(await page.eval(`(() => { const e = document.activeElement; const cs = getComputedStyle(e); return { name: e.getAttribute('aria-label') || e.textContent.trim(), ring: cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) >= 2 } })()`))
   }
   const names = order.map((o) => o.name)
-  ok(names.includes('Hands and camera') && names.includes('Moves') && names.includes('How to play') && names.at(-1).startsWith('Pose the puppet'), `Tab reaches the dock's buttons in order, then the posing button (${names.join(' > ')})`)
+  ok(names.includes('Hands and camera') && names.includes('Moves') && names.includes('How to play') && names.some((n) => n.startsWith('Switch her to')) && names.some((n) => n.includes('Super close')) && names.at(-1).startsWith('Pose the puppet'), `Tab reaches the dock's buttons in order, then the posing button (${names.join(' > ')})`)
   ok(order.every((o) => o.ring), 'each focused button shows a ring at least 2 px wide')
   // Enter on a focused button works it, and it tells its new state
   await page.eval(`[...document.querySelectorAll('.pc-dock button')].find(b => b.getAttribute('aria-label') === 'Moves').focus()`)

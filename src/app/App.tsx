@@ -5,6 +5,7 @@ import { TheatreScene } from '../scene/TheatreScene'
 import { PlayControls } from '../ui/PlayControls'
 import { Captions } from '../ui/ShowControls'
 import { PuppetPanel } from '../ui/PuppetPanel'
+import { StudioVeil } from '../ui/StudioVeil'
 import './app.css'
 
 function webglAvailable(): boolean {
@@ -36,6 +37,7 @@ export function App() {
       <TheatreCanvas>
         <TheatreScene />
       </TheatreCanvas>
+      <StudioVeil />
       <Captions />
       <PlayControls />
       <PuppetPanel />

@@ -4,6 +4,7 @@ import { CONTROL_RANGE, type ControlKey, type ControlPose } from '../rig/control
 import { usePuppet } from '../state/puppet'
 import { useProps } from '../state/props'
 import { toggleShow } from '../performance/instance'
+import { useLook } from '../state/look'
 
 /** A held key moves one control at this rate: metres per second for the bar, radians per second for turns. */
 const HOLD: Record<string, [ControlKey, number]> = {
@@ -68,8 +69,12 @@ export function KeyboardInput() {
         if (!e.repeat) usePuppet.getState().toggle('help')
       } else if (k === 'c') {
         if (!e.repeat) usePuppet.getState().toggle('closeIn')
+      } else if (k === 'b') {
+        if (!e.repeat) usePuppet.getState().toggle('superClose')
       } else if (k === 'm') {
         if (!e.repeat) usePuppet.getState().toggle('moves')
+      } else if (k === 'v') {
+        if (!e.repeat) useLook.getState().toggle()
       } else if (k === 'p') {
         if (!e.repeat) toggleShow()
       } else if (k === 'g') {

@@ -51,6 +51,21 @@ await withStage({ name: 'smoke' }, async ({ page, ok }) => {
   await sleep(150)
   ok(await page.eval(`!document.querySelector('.pc-help')`), 'Escape puts it away')
 
+  // super close: B brings the camera right in on her (the whole puppet fills the view), and B again lets it go
+  const camDist = () => page.eval(`(() => { const r = window.__scene.getObjectByName('librarian'); const p = r.getWorldPosition(new r.position.constructor()); return +window.__camera.position.distanceTo(p).toFixed(2) })()`)
+  await page.eval(`window.__puppet.setState({ closeIn: false, superClose: false })`)
+  await sleep(2200)
+  const wide = await camDist()
+  await page.key('b')
+  await sleep(2400)
+  const near = await camDist()
+  const head = await page.eval(`(() => { const r = window.__scene.getObjectByName('librarian'); const v = r.getWorldPosition(new r.position.constructor()); v.y += 0.9; v.project(window.__camera); return { y: v.y, onScreen: Math.abs(v.x) < 1 && Math.abs(v.y) < 1 } })()`)
+  ok(near < wide * 0.55, `B comes right in on her (the camera goes from ${wide} m to ${near} m away)`)
+  ok(head.onScreen, 'and her head is still in view')
+  await page.key('b')
+  await sleep(2400)
+  ok((await camDist()) > near * 1.5, 'B again lets go of it')
+
   // the hand tracker's pipeline: a made-up pinch takes the bar, moves it, and lets go (no camera needed)
   const pinch = await page.eval(`(() => {
     const H = window.__hands, P = window.__puppet; H.store.setState({ status: 'ready' })
